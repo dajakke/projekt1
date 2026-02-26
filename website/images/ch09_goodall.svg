@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300">
+  <defs>
+    <linearGradient id="jungle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a4a10"/>
+      <stop offset="100%" stop-color="#0d2808"/>
+    </linearGradient>
+    <linearGradient id="canopy" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a7018"/>
+      <stop offset="100%" stop-color="#1a4a10"/>
+    </linearGradient>
+    <radialGradient id="sunbeam" cx="70%" cy="0%" r="80%">
+      <stop offset="0%" stop-color="#f8f0a0" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#f8f0a0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Dark jungle background -->
+  <rect width="900" height="300" fill="url(#jungle)"/>
+
+  <!-- Sunbeam from upper right -->
+  <rect width="900" height="300" fill="url(#sunbeam)"/>
+
+  <!-- Background foliage layers (distant) -->
+  <ellipse cx="80"  cy="180" rx="100" ry="70" fill="#1a4a10" opacity="0.8"/>
+  <ellipse cx="250" cy="200" rx="130" ry="80" fill="#1e5212" opacity="0.8"/>
+  <ellipse cx="650" cy="190" rx="120" ry="75" fill="#1a4a10" opacity="0.8"/>
+  <ellipse cx="820" cy="200" rx="100" ry="70" fill="#1e5212" opacity="0.8"/>
+  <ellipse cx="450" cy="210" rx="150" ry="85" fill="#173d0f" opacity="0.7"/>
+
+  <!-- Large central tree trunk -->
+  <rect x="390" y="80" width="50" height="220" rx="10" fill="#3a2010"/>
+  <rect x="395" y="80" width="10" height="220" fill="#4a2a18" opacity="0.5"/>
+  <!-- Roots -->
+  <path d="M390,270 Q360,280 340,300" fill="none" stroke="#3a2010" stroke-width="14" stroke-linecap="round"/>
+  <path d="M440,270 Q470,282 490,300" fill="none" stroke="#3a2010" stroke-width="12" stroke-linecap="round"/>
+  <path d="M415,280 Q410,295 405,300" fill="none" stroke="#3a2010" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- Large branches -->
+  <line x1="415" y1="130" x2="300" y2="80"  stroke="#3a2010" stroke-width="18" stroke-linecap="round"/>
+  <line x1="415" y1="150" x2="560" y2="90"  stroke="#3a2010" stroke-width="16" stroke-linecap="round"/>
+  <line x1="415" y1="170" x2="250" y2="140" stroke="#3a2010" stroke-width="12" stroke-linecap="round"/>
+  <line x1="415" y1="175" x2="590" y2="135" stroke="#3a2010" stroke-width="12" stroke-linecap="round"/>
+  <line x1="300" y1="80"  x2="220" y2="45"  stroke="#3a2010" stroke-width="10" stroke-linecap="round"/>
+  <line x1="300" y1="80"  x2="330" y2="40"  stroke="#3a2010" stroke-width="9"  stroke-linecap="round"/>
+  <line x1="560" y1="90"  x2="540" y2="45"  stroke="#3a2010" stroke-width="9"  stroke-linecap="round"/>
+  <line x1="560" y1="90"  x2="620" y2="50"  stroke="#3a2010" stroke-width="10" stroke-linecap="round"/>
+
+  <!-- Dense canopy (layered leaf clusters) -->
+  <circle cx="415" cy="60"  r="80"  fill="#2a6818"/>
+  <circle cx="280" cy="60"  r="75"  fill="#347828"/>
+  <circle cx="560" cy="65"  r="72"  fill="#2a6818"/>
+  <circle cx="200" cy="80"  r="60"  fill="#3a8030"/>
+  <circle cx="640" cy="75"  r="62"  fill="#3a8030"/>
+  <circle cx="360" cy="40"  r="65"  fill="#347828"/>
+  <circle cx="480" cy="38"  r="68"  fill="#2a6818"/>
+  <circle cx="160" cy="55"  r="50"  fill="#2a6010"/>
+  <circle cx="680" cy="60"  r="50"  fill="#2a6010"/>
+  <circle cx="750" cy="90"  r="55"  fill="#347828"/>
+  <circle cx="100" cy="100" r="60"  fill="#2a5a10"/>
+  <circle cx="800" cy="110" r="60"  fill="#2a5a10"/>
+
+  <!-- Left small tree -->
+  <rect x="160" y="180" width="18" height="120" rx="5" fill="#2a1808"/>
+  <circle cx="169" cy="155" r="45" fill="#2d6818"/>
+  <circle cx="145" cy="170" r="35" fill="#347828"/>
+
+  <!-- Right small tree -->
+  <rect x="710" y="175" width="18" height="125" rx="5" fill="#2a1808"/>
+  <circle cx="719" cy="150" r="50" fill="#2d6818"/>
+  <circle cx="745" cy="165" r="38" fill="#347828"/>
+
+  <!-- Chimpanzee silhouette (sitting on large branch, right side) -->
+  <g transform="translate(575, 145)">
+    <!-- Body -->
+    <ellipse cx="0" cy="0" rx="22" ry="28" fill="#1a1010"/>
+    <!-- Head -->
+    <circle cx="0" cy="-32" r="20" fill="#1a1010"/>
+    <!-- Ears -->
+    <circle cx="-18" cy="-32" r="8" fill="#1a1010"/>
+    <circle cx="18"  cy="-32" r="8" fill="#1a1010"/>
+    <!-- Face (light muzzle area) -->
+    <ellipse cx="0" cy="-28" rx="11" ry="9" fill="#3a2820"/>
+    <!-- Eyes -->
+    <circle cx="-7" cy="-35" r="3" fill="#3a2820"/>
+    <circle cx="7"  cy="-35" r="3" fill="#3a2820"/>
+    <circle cx="-6" cy="-35" r="1.5" fill="#ffffff" opacity="0.6"/>
+    <circle cx="8"  cy="-35" r="1.5" fill="#ffffff" opacity="0.6"/>
+    <!-- Arms -->
+    <path d="M-20,0 Q-45,15 -55,35" fill="none" stroke="#1a1010" stroke-width="12" stroke-linecap="round"/>
+    <path d="M20,0  Q45,20  50,35"  fill="none" stroke="#1a1010" stroke-width="12" stroke-linecap="round"/>
+    <!-- Hands (gripping branch) -->
+    <ellipse cx="-55" cy="37" rx="10" ry="6" fill="#1a1010"/>
+    <ellipse cx="52"  cy="37" rx="10" ry="6" fill="#1a1010"/>
+    <!-- Legs (sitting) -->
+    <path d="M-10,28 Q-25,50 -20,62" fill="none" stroke="#1a1010" stroke-width="14" stroke-linecap="round"/>
+    <path d="M10,28  Q25,50  20,62"  fill="none" stroke="#1a1010" stroke-width="14" stroke-linecap="round"/>
+    <!-- Feet -->
+    <ellipse cx="-20" cy="65" rx="12" ry="6" fill="#1a1010"/>
+    <ellipse cx="20"  cy="65" rx="12" ry="6" fill="#1a1010"/>
+  </g>
+
+  <!-- Foreground leaves/fronds (bottom edge) -->
+  <ellipse cx="50"  cy="300" rx="90" ry="45" fill="#1e5212" opacity="0.9"/>
+  <ellipse cx="200" cy="300" rx="80" ry="40" fill="#2a6818" opacity="0.9"/>
+  <ellipse cx="700" cy="300" rx="80" ry="40" fill="#1e5212" opacity="0.9"/>
+  <ellipse cx="860" cy="300" rx="90" ry="45" fill="#2a6818" opacity="0.9"/>
+  <!-- Some individual leaves -->
+  <ellipse cx="120" cy="270" rx="40" ry="12" fill="#347828" opacity="0.9" transform="rotate(-25,120,270)"/>
+  <ellipse cx="780" cy="265" rx="42" ry="12" fill="#347828" opacity="0.9" transform="rotate(20,780,265)"/>
+
+  <!-- Dappled light spots -->
+  <circle cx="350" cy="220" r="12" fill="#f8f0a0" opacity="0.07"/>
+  <circle cx="500" cy="240" r="9"  fill="#f8f0a0" opacity="0.06"/>
+  <circle cx="650" cy="215" r="11" fill="#f8f0a0" opacity="0.07"/>
+
+  <!-- Label -->
+  <text x="30" y="288" font-family="Georgia, serif" font-size="18"
+        fill="#a0e080" opacity="0.75" font-style="italic">Jane Goodall · 1934–present</text>
+</svg>

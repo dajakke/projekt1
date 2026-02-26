@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d2140"/>
+      <stop offset="55%" stop-color="#1e3a5f"/>
+      <stop offset="100%" stop-color="#1a4a3a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="900" height="300" fill="url(#bg)"/>
+
+  <!-- Stars -->
+  <circle cx="50"  cy="20"  r="1.2" fill="#fff" opacity="0.8"/>
+  <circle cx="130" cy="50"  r="1"   fill="#fff" opacity="0.7"/>
+  <circle cx="200" cy="15"  r="1.5" fill="#fff" opacity="0.9"/>
+  <circle cx="280" cy="40"  r="1"   fill="#fff" opacity="0.6"/>
+  <circle cx="400" cy="10"  r="1.3" fill="#fff" opacity="0.8"/>
+  <circle cx="500" cy="30"  r="1"   fill="#fff" opacity="0.7"/>
+  <circle cx="600" cy="18"  r="1.5" fill="#fff" opacity="0.85"/>
+  <circle cx="700" cy="45"  r="1"   fill="#fff" opacity="0.65"/>
+  <circle cx="800" cy="22"  r="1.2" fill="#fff" opacity="0.8"/>
+  <circle cx="860" cy="60"  r="1"   fill="#fff" opacity="0.7"/>
+  <circle cx="30"  cy="80"  r="1"   fill="#fff" opacity="0.6"/>
+  <circle cx="750" cy="80"  r="1.3" fill="#fff" opacity="0.75"/>
+  <circle cx="450" cy="55"  r="1"   fill="#fff" opacity="0.6"/>
+  <circle cx="350" cy="70"  r="1.2" fill="#fff" opacity="0.8"/>
+
+  <!-- Telescope (left) -->
+  <g transform="translate(100,200) rotate(-35)">
+    <rect x="-14" y="-90" width="28" height="105" rx="4" fill="#8b7355"/>
+    <ellipse cx="0" cy="-90" rx="17" ry="7" fill="#4a6fa5"/>
+    <rect x="-10" y="15" width="20" height="18" rx="3" fill="#6b5335"/>
+    <line x1="-10" y1="33" x2="-40" y2="90" stroke="#6b5335" stroke-width="5"/>
+    <line x1="0"   y1="33" x2="0"   y2="95" stroke="#6b5335" stroke-width="5"/>
+    <line x1="10"  y1="33" x2="40"  y2="90" stroke="#6b5335" stroke-width="5"/>
+  </g>
+
+  <!-- Gear (right area) -->
+  <g transform="translate(760, 155)">
+    <circle r="52" fill="none" stroke="#d4a843" stroke-width="8" opacity="0.55"/>
+    <circle r="32" fill="none" stroke="#d4a843" stroke-width="5" opacity="0.4"/>
+    <circle r="10" fill="#d4a843" opacity="0.5"/>
+    <!-- Gear teeth -->
+    <rect x="-6" y="-60" width="12" height="16" rx="2" fill="#d4a843" opacity="0.55"/>
+    <rect x="-6" y="44"  width="12" height="16" rx="2" fill="#d4a843" opacity="0.55"/>
+    <rect x="44" y="-6"  width="16" height="12" rx="2" fill="#d4a843" opacity="0.55"/>
+    <rect x="-60" y="-6" width="16" height="12" rx="2" fill="#d4a843" opacity="0.55"/>
+    <rect transform="rotate(45)" x="-6" y="-60" width="12" height="16" rx="2" fill="#d4a843" opacity="0.4"/>
+    <rect transform="rotate(45)" x="-6" y="44"  width="12" height="16" rx="2" fill="#d4a843" opacity="0.4"/>
+    <rect transform="rotate(45)" x="44" y="-6"  width="16" height="12" rx="2" fill="#d4a843" opacity="0.4"/>
+    <rect transform="rotate(45)" x="-60" y="-6" width="16" height="12" rx="2" fill="#d4a843" opacity="0.4"/>
+  </g>
+
+  <!-- Atom (center-right) -->
+  <g transform="translate(550, 155)">
+    <circle r="10" fill="#6ecff6" opacity="0.7"/>
+    <ellipse rx="55" ry="20" fill="none" stroke="#6ecff6" stroke-width="2" opacity="0.5"/>
+    <ellipse rx="55" ry="20" fill="none" stroke="#6ecff6" stroke-width="2" opacity="0.5" transform="rotate(60)"/>
+    <ellipse rx="55" ry="20" fill="none" stroke="#6ecff6" stroke-width="2" opacity="0.5" transform="rotate(120)"/>
+  </g>
+
+  <!-- Apple (left-center) -->
+  <g transform="translate(300, 160)">
+    <circle cx="0" cy="10" r="28" fill="#c0392b" opacity="0.75"/>
+    <path d="M0,-18 Q6,-30 14,-24" fill="none" stroke="#4a7c3f" stroke-width="3" stroke-linecap="round"/>
+    <rect x="-1" y="-22" width="3" height="8" rx="1" fill="#5a8a4a" opacity="0.8"/>
+  </g>
+
+  <!-- Lightning bolt (far right lower) -->
+  <g transform="translate(840, 200)" opacity="0.6">
+    <polyline points="10,-50 -5,-5 8,-5 -10,50" fill="none" stroke="#a0d8f0" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Central glow -->
+  <ellipse cx="450" cy="150" rx="200" ry="120" fill="url(#glow)"/>
+
+  <!-- Title text -->
+  <text x="450" y="140" font-family="'Nunito', 'Arial Black', sans-serif" font-weight="800"
+        font-size="46" fill="#e8d5a3" text-anchor="middle" letter-spacing="1">Young Scientists</text>
+  <text x="450" y="178" font-family="Georgia, serif" font-size="19" fill="#c8dff0"
+        text-anchor="middle" font-style="italic">Ten remarkable people who changed the world</text>
+</svg>

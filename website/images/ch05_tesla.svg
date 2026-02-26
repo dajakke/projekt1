@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#08041a"/>
+      <stop offset="100%" stop-color="#180840"/>
+    </linearGradient>
+    <radialGradient id="arcGlow" cx="50%" cy="0%" r="100%">
+      <stop offset="0%" stop-color="#80c8ff" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#80c8ff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="strongGlow">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="900" height="300" fill="url(#bg)"/>
+
+  <!-- Subtle star field -->
+  <circle cx="40"  cy="30"  r="1"   fill="#fff" opacity="0.4"/>
+  <circle cx="120" cy="60"  r="1.2" fill="#fff" opacity="0.35"/>
+  <circle cx="780" cy="40"  r="1"   fill="#fff" opacity="0.4"/>
+  <circle cx="860" cy="80"  r="1.2" fill="#fff" opacity="0.35"/>
+  <circle cx="50"  cy="200" r="1"   fill="#fff" opacity="0.3"/>
+  <circle cx="860" cy="200" r="1"   fill="#fff" opacity="0.3"/>
+
+  <!-- Left Tesla Coil -->
+  <g transform="translate(220, 260)">
+    <!-- Base platform -->
+    <rect x="-45" y="-15" width="90" height="15" rx="4" fill="#2a1a4a"/>
+    <!-- Primary coil (wide, flat spiral lines) -->
+    <ellipse cx="0" cy="-20" rx="44" ry="12" fill="none" stroke="#4a3870" stroke-width="5"/>
+    <ellipse cx="0" cy="-35" rx="36" ry="10" fill="none" stroke="#4a3870" stroke-width="5"/>
+    <ellipse cx="0" cy="-48" rx="28" ry="8"  fill="none" stroke="#4a3870" stroke-width="5"/>
+    <!-- Secondary coil (tall, narrow) -->
+    <rect x="-8" y="-190" width="16" height="145" rx="4" fill="#3a2860"/>
+    <!-- Coil windings on secondary -->
+    <line x1="-8" y1="-180" x2="8" y2="-180" stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-168" x2="8" y2="-168" stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-156" x2="8" y2="-156" stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-144" x2="8" y2="-144" stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-132" x2="8" y2="-132" stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-120" x2="8" y2="-120" stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-108" x2="8" y2="-108" stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-96"  x2="8" y2="-96"  stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-84"  x2="8" y2="-84"  stroke="#5a4890" stroke-width="2"/>
+    <!-- Top sphere / terminal -->
+    <ellipse cx="0" cy="-200" rx="30" ry="14" fill="#5a4890"/>
+    <ellipse cx="0" cy="-200" rx="30" ry="14" fill="#a080f0" opacity="0.3"/>
+    <ellipse cx="0" cy="-204" rx="28" ry="10" fill="#7060b0"/>
+  </g>
+
+  <!-- Right Tesla Coil -->
+  <g transform="translate(680, 260)">
+    <rect x="-45" y="-15" width="90" height="15" rx="4" fill="#2a1a4a"/>
+    <ellipse cx="0" cy="-20" rx="44" ry="12" fill="none" stroke="#4a3870" stroke-width="5"/>
+    <ellipse cx="0" cy="-35" rx="36" ry="10" fill="none" stroke="#4a3870" stroke-width="5"/>
+    <ellipse cx="0" cy="-48" rx="28" ry="8"  fill="none" stroke="#4a3870" stroke-width="5"/>
+    <rect x="-8" y="-190" width="16" height="145" rx="4" fill="#3a2860"/>
+    <line x1="-8" y1="-180" x2="8" y2="-180" stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-168" x2="8" y2="-168" stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-156" x2="8" y2="-156" stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-144" x2="8" y2="-144" stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-132" x2="8" y2="-132" stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-120" x2="8" y2="-120" stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-108" x2="8" y2="-108" stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-96"  x2="8" y2="-96"  stroke="#5a4890" stroke-width="2"/>
+    <line x1="-8" y1="-84"  x2="8" y2="-84"  stroke="#5a4890" stroke-width="2"/>
+    <ellipse cx="0" cy="-200" rx="30" ry="14" fill="#5a4890"/>
+    <ellipse cx="0" cy="-200" rx="30" ry="14" fill="#a080f0" opacity="0.3"/>
+    <ellipse cx="0" cy="-204" rx="28" ry="10" fill="#7060b0"/>
+  </g>
+
+  <!-- Lightning arc glow (behind the bolts) -->
+  <ellipse cx="450" cy="55" rx="230" ry="30" fill="#80c8ff" opacity="0.08" filter="url(#strongGlow)"/>
+
+  <!-- Lightning bolts between coils -->
+  <!-- Main central arc -->
+  <polyline points="220,60 290,30 340,70 400,10 450,55 500,10 560,70 610,30 680,60"
+            fill="none" stroke="#c0e8ff" stroke-width="3.5" stroke-linejoin="round"
+            filter="url(#glow)" opacity="0.9"/>
+  <!-- Bright inner line -->
+  <polyline points="220,60 290,30 340,70 400,10 450,55 500,10 560,70 610,30 680,60"
+            fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round" opacity="0.8"/>
+
+  <!-- Secondary smaller bolt, upper -->
+  <polyline points="250,45 310,15 370,50 430,5  450,30 470,5  530,50 590,15 650,45"
+            fill="none" stroke="#80c8ff" stroke-width="2" stroke-linejoin="round" opacity="0.5"/>
+
+  <!-- Branching side sparks -->
+  <polyline points="400,10  380,-20 395,-50" fill="none" stroke="#c0e8ff" stroke-width="2" opacity="0.6"/>
+  <polyline points="400,10  425,-30" fill="none" stroke="#c0e8ff" stroke-width="1.5" opacity="0.5"/>
+  <polyline points="500,10  520,-25 510,-55" fill="none" stroke="#c0e8ff" stroke-width="2" opacity="0.6"/>
+  <polyline points="450,55  460,80  455,100" fill="none" stroke="#c0e8ff" stroke-width="1.5" opacity="0.4"/>
+
+  <!-- Floor -->
+  <rect x="0" y="258" width="900" height="42" fill="#120830"/>
+  <rect x="0" y="256" width="900" height="4"  fill="#2a1a4a"/>
+
+  <!-- Label -->
+  <text x="30" y="288" font-family="Georgia, serif" font-size="18"
+        fill="#a0c0e8" opacity="0.8" font-style="italic">Nikola Tesla · 1856–1943</text>
+</svg>
