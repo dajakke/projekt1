@@ -287,7 +287,7 @@
     <ul class="matches" id="matchList"></ul>
   </div>
 
-  <div class="footer">Runs entirely on your phone · photo &amp; key never leave your device except to call Claude.<br><span style="opacity:.6">build: tap-fix-3</span></div>
+  <div class="footer">Runs entirely on your phone · photo &amp; key never leave your device except to call Claude.<br><span style="opacity:.6">build: brickognize-ref-1</span></div>
 </main>
 
 <!-- Settings sheet -->
@@ -301,10 +301,21 @@
 
     <label class="field" for="model" style="margin-top:16px">Model</label>
     <select id="model">
-      <option value="claude-sonnet-5">Sonnet 5 — balanced (recommended)</option>
-      <option value="claude-opus-4-8">Opus 4.8 — most capable</option>
+      <option value="claude-opus-4-8">Opus 4.8 — most capable (best for naming)</option>
+      <option value="claude-sonnet-5">Sonnet 5 — balanced</option>
       <option value="claude-haiku-4-5-20251001">Haiku 4.5 — fastest / cheapest</option>
     </select>
+
+    <div class="toggle-row" style="margin-top:18px">
+      <div>
+        <div class="lbl">Use Brickognize for names</div>
+        <div class="sub">A LEGO-trained recognizer — real part numbers &amp; names. Falls back to the model if it can't be reached.</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="brickognizeToggle" checked /><span class="track"></span></label>
+    </div>
+    <label class="field" for="relayUrl" style="margin-top:14px">Brickognize relay URL (optional)</label>
+    <input id="relayUrl" type="text" placeholder="https://your-worker.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false" />
+    <div class="hint">Only needed if the direct call is blocked by your browser (CORS). See the README for a 5-minute free relay.</div>
 
     <button class="primary" id="saveSettings" style="margin-top:18px">Save</button>
     <button class="ghost" id="closeSettings" style="margin-top:10px">Close</button>
@@ -320,6 +331,9 @@
   var LS_ENHANCE = "brickfinder.enhance";
   var LS_DETAIL = "brickfinder.detail";
   var LS_MODE = "brickfinder.mode";
+  var LS_BRICKOGNIZE = "brickfinder.brickognize";
+  var LS_RELAY = "brickfinder.relay";
+  var BRICKOGNIZE_URL = "https://api.brickognize.com/predict/";
 
   var NAT_MAX = 3000, SEND_MAX = 1568, DISP_MAX = 1400, OVERLAP = 0.12, IOU_DEDUP = 0.5;
 
@@ -339,6 +353,8 @@
     var m = localStorage.getItem(LS_MODEL); if (m) el("model").value = m;
     if (localStorage.getItem(LS_ENHANCE) === "0") el("enhanceToggle").checked = false;
     if (localStorage.getItem(LS_DETAIL) === "1") el("detailToggle").checked = true;
+    if (localStorage.getItem(LS_BRICKOGNIZE) === "0") el("brickognizeToggle").checked = false;
+    el("relayUrl").value = localStorage.getItem(LS_RELAY) || "";
     var mode = localStorage.getItem(LS_MODE); if (mode) setMode(mode);
     refreshSetupHint();
   }
@@ -353,6 +369,8 @@
   el("saveSettings").onclick = function () {
     localStorage.setItem(LS_KEY, el("apiKey").value.trim());
     localStorage.setItem(LS_MODEL, el("model").value);
+    localStorage.setItem(LS_BRICKOGNIZE, el("brickognizeToggle").checked ? "1" : "0");
+    localStorage.setItem(LS_RELAY, el("relayUrl").value.trim());
     el("settings").classList.remove("show");
     refreshSetupHint();
   };
@@ -573,9 +591,16 @@
     el("matchList").innerHTML = ""; el("resultHead").textContent = "";
     state._lastBoxes = [];
   }
-  function showBanner(name, desc) {
+  function showBanner(name, desc, link) {
     el("bannerName").textContent = name;
-    el("bannerDesc").textContent = desc || "";
+    var d = el("bannerDesc");
+    d.textContent = desc || "";
+    if (link) {
+      var a = document.createElement("a");
+      a.href = link; a.target = "_blank"; a.rel = "noopener";
+      a.style.color = "var(--yellow)"; a.textContent = " · view part ↗";
+      d.appendChild(a);
+    }
     el("banner").classList.add("show");
   }
   function hideBanner() { el("banner").classList.remove("show"); }
@@ -616,10 +641,11 @@
     return { b64: c.toDataURL("image/jpeg", 0.9).split(",")[1], scale: w / sw, sentW: w, sentH: h };
   }
 
-  // Zoomed crop centred on a tap, with a magenta crosshair drawn on the
-  // target piece so the model has an unambiguous visual pointer.
-  function makeTapPayload(nx, ny) {
-    var side = Math.round(Math.max(state.natW, state.natH) * 0.30);
+  // A tight, clean crop centred on the tap — no marker drawn — isolating the
+  // single tapped piece. Used both as the Brickognize query and as the visual
+  // reference image sent to Claude for "find all like this".
+  function makeCleanCrop(nx, ny) {
+    var side = Math.round(Math.max(state.natW, state.natH) * 0.22);
     side = Math.max(1, Math.min(side, state.natW, state.natH));
     var half = side / 2;
     var x0 = Math.max(0, Math.min(state.natW - side, nx - half));
@@ -627,31 +653,46 @@
     var s = Math.min(1, SEND_MAX / side);
     var w = Math.max(1, Math.round(side * s));
     var c = document.createElement("canvas"); c.width = w; c.height = w;
-    var cc = c.getContext("2d");
-    cc.drawImage(state.srcCanvas, x0, y0, side, side, 0, 0, w, w);
+    c.getContext("2d").drawImage(state.srcCanvas, x0, y0, side, side, 0, 0, w, w);
     if (el("enhanceToggle").checked) enhanceCanvas(c);
-    // draw the pointer AFTER enhancement so it stays crisp and bright
-    var mx = (nx - x0) * s, my = (ny - y0) * s, r = Math.max(10, w / 26);
-    cc.strokeStyle = "#ff2fd0"; cc.lineWidth = Math.max(3, w / 150);
-    cc.beginPath(); cc.arc(mx, my, r, 0, Math.PI * 2); cc.stroke();
-    cc.beginPath();
-    cc.moveTo(mx - r * 2, my); cc.lineTo(mx - r * 0.5, my);
-    cc.moveTo(mx + r * 0.5, my); cc.lineTo(mx + r * 2, my);
-    cc.moveTo(mx, my - r * 2); cc.lineTo(mx, my - r * 0.5);
-    cc.moveTo(mx, my + r * 0.5); cc.lineTo(mx, my + r * 2);
-    cc.stroke();
-    return { b64: c.toDataURL("image/jpeg", 0.92).split(",")[1] };
+    var dataUrl = c.toDataURL("image/jpeg", 0.92);
+    return { b64: dataUrl.split(",")[1], blob: dataURLtoBlob(dataUrl) };
+  }
+
+  function dataURLtoBlob(dataUrl) {
+    var parts = dataUrl.split(","), bin = atob(parts[1]);
+    var arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: "image/jpeg" });
+  }
+
+  // Ask Brickognize (a LEGO-trained recognizer) to name a single piece.
+  // Returns { name, id, score, link } or null on any failure (CORS, network, empty).
+  function brickognizeIdentify(blob) {
+    var relay = (localStorage.getItem(LS_RELAY) || "").trim();
+    var url = relay || BRICKOGNIZE_URL;
+    var fd = new FormData();
+    fd.append("query_image", blob, "piece.jpg");
+    return fetch(url, { method: "POST", body: fd })
+      .then(function (r) { if (!r.ok) throw new Error("brickognize " + r.status); return r.json(); })
+      .then(function (j) {
+        var items = (j && j.items) || [];
+        if (!items.length) return null;
+        var it = items[0];
+        var link = it.url || (it.external_sites && it.external_sites[0] && it.external_sites[0].url) || null;
+        return { name: (it.name || "").toString(), id: (it.id || "").toString(),
+                 score: typeof it.score === "number" ? it.score : null, link: link, category: it.category };
+      })
+      .catch(function (e) { console.warn("Brickognize unavailable:", e && e.message); return null; });
   }
 
   // ---- Low-level API call: returns raw text ----
-  function askClaude(key, model, b64, promptText, maxTokens) {
-    var body = {
-      model: model, max_tokens: maxTokens || 3000,
-      messages: [{ role: "user", content: [
-        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } },
-        { type: "text", text: promptText }
-      ] }]
-    };
+  function imgBlock(b64) { return { type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } }; }
+  function txtBlock(t) { return { type: "text", text: t }; }
+
+  // content = array of image/text blocks (supports multiple images per request)
+  function postClaude(key, model, content, maxTokens) {
+    var body = { model: model, max_tokens: maxTokens || 3000, messages: [{ role: "user", content: content }] };
     return fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
@@ -667,6 +708,9 @@
         return text;
       });
     });
+  }
+  function askClaude(key, model, b64, promptText, maxTokens) {
+    return postClaude(key, model, [imgBlock(b64), txtBlock(promptText)], maxTokens);
   }
 
   function extractJson(text) {
@@ -736,29 +780,78 @@
     }).then(function () { setBusy(false); });
   }
 
-  // ---- TAP / identify then find ----
+  // ---- TAP / identify then find-by-reference ----
   function tapIdentify(nx, ny) {
-    var key = localStorage.getItem(LS_KEY), model = localStorage.getItem(LS_MODEL) || "claude-sonnet-5";
+    var key = localStorage.getItem(LS_KEY), model = localStorage.getItem(LS_MODEL) || "claude-opus-4-8";
     if (!key) { el("settings").classList.add("show"); return; }
     setBusy(true); clearResults(); hideBanner();
     showStatus("", "Identifying that piece&hellip;", true);
-    var p = makeTapPayload(nx, ny);
-    askClaude(key, model, p.b64, identifyPrompt(), 700)
-      .then(function (text) {
-        var j = extractJson(text) || {};
-        var name = (j.name || "").toString().trim() || "this piece";
-        var desc = (j.description || "").toString().trim();
-        var query = (j.query || j.name || "").toString().trim();
-        showBanner(name, desc);
-        hideStatus();
-        if (!query) { setBusy(false); return; }
-        // now find all like it (respects high-detail toggle)
-        findByQuery(query, "That's a <b>" + escapeHtml(name) + "</b>. ");
-      })
-      .catch(function (err) {
-        console.error(err); showStatus("err", "&#9888;&#65039; " + escapeHtml(err.message || "Couldn't identify that."));
-        setBusy(false);
+    var crop = makeCleanCrop(nx, ny);
+    var useBrickognize = localStorage.getItem(LS_BRICKOGNIZE) !== "0";
+
+    // Step 1: name the piece — Brickognize first, else the model.
+    var namePromise = useBrickognize
+      ? brickognizeIdentify(crop.blob).then(function (b) {
+          if (b && b.name) return { name: b.name, desc: b.id ? ("LEGO part " + b.id) : "", link: b.link, source: "brickognize" };
+          return llmName(key, model, crop.b64);
+        })
+      : llmName(key, model, crop.b64);
+
+    namePromise.then(function (info) {
+      info = info || { name: "this piece", desc: "" };
+      showBanner(info.name, info.desc, info.link);
+      // Step 2: find all like it, using the CROP as a visual reference (not the name).
+      findByReference(key, model, crop.b64, info.name);
+    }).catch(function (err) {
+      console.error(err); showStatus("err", "&#9888;&#65039; " + escapeHtml(err.message || "Couldn't identify that."));
+      setBusy(false);
+    });
+  }
+
+  function llmName(key, model, cropB64) {
+    return askClaude(key, model, cropB64, identifyPrompt(), 700).then(function (text) {
+      var j = extractJson(text) || {};
+      return { name: (j.name || "this piece").toString().trim(), desc: (j.description || "").toString().trim(), source: "model" };
+    });
+  }
+
+  // Find every piece in the tray that matches the tapped piece by APPEARANCE.
+  // Sends the reference crop + tray image(s) together, so naming errors don't
+  // leak into the search. Respects the high-detail (tiled) toggle.
+  function findByReference(key, model, refB64, name) {
+    var highDetail = el("detailToggle").checked;
+    showStatus("", "That's a <b>" + escapeHtml(name) + "</b>. " +
+      (highDetail ? "Finding matches in high detail" : "Finding matches") + "&hellip;", true);
+    var jobs = highDetail ? tileRegions() : [{ sx: 0, sy: 0, sw: state.natW, sh: state.natH }];
+    Promise.all(jobs.map(function (rg) {
+      var p = makePayload(rg.sx, rg.sy, rg.sw, rg.sh);
+      var content = [
+        imgBlock(refB64), txtBlock("IMAGE 1 above is a single REFERENCE LEGO piece."),
+        imgBlock(p.b64), txtBlock(referencePrompt(p.sentW, p.sentH, highDetail))
+      ];
+      return postClaude(key, model, content).then(function (text) {
+        var boxes = boxesFromJson(extractJson(text), p.sentW, p.sentH);
+        return boxes.map(function (b) {
+          return { x1: rg.sx + b.x1 / p.scale, y1: rg.sy + b.y1 / p.scale,
+                   x2: rg.sx + b.x2 / p.scale, y2: rg.sy + b.y2 / p.scale,
+                   label: b.label || name, confidence: b.confidence };
+        });
       });
+    })).then(function (results) {
+      var all = []; results.forEach(function (a) { all = all.concat(a); });
+      var merged = dedupe(all);
+      state._lastBoxes = merged;
+      drawScene(merged);
+      hideStatus();
+      if (!merged.length) {
+        renderMatches([], "Identified it as <b>" + escapeHtml(name) + "</b>, but couldn't spot matches. Try High-detail scan or a clearer photo.");
+      } else {
+        renderMatches(merged, "<span class='count'>" + merged.length + "</span>× <b>" + escapeHtml(name) + "</b>");
+        showStatus("ok", "Found " + merged.length + " &mdash; numbered on the photo above.");
+      }
+    }).catch(function (err) {
+      console.error(err); showStatus("err", "&#9888;&#65039; " + escapeHtml(err.message || "Something went wrong."));
+    }).then(function () { setBusy(false); });
   }
 
   // ---- CATALOG / list everything ----
@@ -871,14 +964,25 @@
   }
   function identifyPrompt() {
     return [
-      "This is a zoomed-in crop of a photo of mixed LEGO pieces.",
-      "A bright magenta crosshair and ring mark ONE specific piece near the centre.",
-      "Identify the single LEGO piece directly under the crosshair. Ignore every other piece, even if larger or closer to the edge.",
+      "This is a zoomed-in crop of a photo of mixed LEGO pieces, with ONE main piece in the centre.",
+      "Identify that central LEGO piece (ignore any partial pieces at the edges).",
       "",
       "Return ONLY JSON, no prose, no markdown:",
       '{ "name": "<short common name a beginner would use, incl. size + type, e.g. \\"2x4 brick\\", \\"1x2 plate\\", \\"wheel\\">",',
-      '  "description": "<one short sentence describing it: colour, studs, shape>",',
-      '  "query": "<a concise search phrase to find all pieces of this same type, incl. colour if distinctive>" }'
+      '  "description": "<one short sentence describing it: colour, studs, shape>" }'
+    ].join("\n");
+  }
+  function referencePrompt(w, h, tiled) {
+    return [
+      "IMAGE 2 is a photo of a tray of mixed LEGO pieces" + (tiled ? " (one cropped tile of a larger tray)" : "") +
+        ", " + w + " pixels wide and " + h + " tall, top-left (0,0).",
+      "Find every piece in IMAGE 2 that is the SAME TYPE as the reference piece in IMAGE 1:",
+      "the same shape, the same size (stud count), and the same colour. Ignore pieces that differ in shape, size, or colour.",
+      "Include partly-overlapped or partly-visible pieces if they clearly match.",
+      "",
+      "Return ONLY JSON, no prose, no markdown:",
+      '{ "matches": [ { "x1": <int>, "y1": <int>, "x2": <int>, "y2": <int>, "confidence": <0..1> } ] }',
+      "Each box is a TIGHT rectangle around a matching piece, in pixels within IMAGE 2. If none match, return { \"matches\": [] }."
     ].join("\n");
   }
   function catalogPrompt(w, h) {

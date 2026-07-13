@@ -37,11 +37,29 @@ Because everything is in one file, you can:
 - The prompt asks the model to return tight pixel bounding boxes as JSON for every piece that matches.
 - The app draws those boxes on a canvas and lists each match with the model's confidence.
 
-Your API key and photo are only ever sent to Anthropic's API — there's no other backend.
+Your API key and photo are only ever sent to Anthropic's API (and, if enabled, Brickognize) — there's no other backend.
+
+### Getting better identification
+
+General vision models are weak at fine-grained LEGO taxonomy, so two things improve accuracy a lot:
+
+- **Reference-photo matching (built in).** In *Tap a piece* mode, the "find all like it" step doesn't
+  rely on the guessed name — it sends the cropped piece you tapped *and* the tray to Claude together and
+  asks it to find everything that matches the reference by shape, size, and colour. Naming mistakes no
+  longer break the search.
+- **Brickognize for names (on by default).** [Brickognize](https://brickognize.com/) is a recognizer
+  trained specifically on LEGO. When you tap a piece, its clean crop is sent to Brickognize to get a real
+  part number and name; if Brickognize can't be reached, it falls back to the model. Toggle in Settings.
+
+**If Brickognize names never appear**, your browser is probably blocking the direct call (CORS). Deploy the
+tiny relay in [`relay-worker.js`](relay-worker.js) (free Cloudflare Worker, ~5 min, all from a browser), then
+paste its URL into Settings → *Brickognize relay URL*.
 
 ## Settings
 
-- **Model** — Sonnet 5 (balanced, default), Opus 4.8 (most capable), or Haiku 4.5 (fastest/cheapest).
+- **Model** — Opus 4.8 (most capable, best for naming — default), Sonnet 5 (balanced), or Haiku 4.5 (fastest/cheapest).
+- **Use Brickognize for names** — LEGO-specialist naming with model fallback.
+- **Brickognize relay URL** — only needed if the direct call is CORS-blocked (see above).
 
 ## Limitations & tips
 
