@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#d01012" />
+<title>Brick Finder</title>
+<style>
+  :root {
+    --red: #d01012;
+    --yellow: #f5c518;
+    --bg: #14161a;
+    --panel: #1e2127;
+    --panel-2: #262a32;
+    --text: #f3f4f6;
+    --muted: #9aa1ac;
+    --good: #34d399;
+    --line: #333844;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    background: var(--red);
+    box-shadow: 0 2px 10px rgba(0,0,0,.35);
+  }
+  header .logo {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: var(--yellow);
+    display: grid; place-items: center;
+    color: #7a1f00; font-weight: 800; font-size: 18px;
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.15);
+  }
+  header h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: .3px; flex: 1; }
+  header button.icon {
+    background: rgba(0,0,0,.18); color: #fff; border: none;
+    width: 36px; height: 36px; border-radius: 8px; font-size: 18px;
+  }
+  main { padding: 16px; max-width: 720px; margin: 0 auto; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  label.field { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  input[type=text], input[type=password], select {
+    width: 100%; padding: 12px 14px; font-size: 16px;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 10px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--yellow); }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  button.primary {
+    width: 100%; padding: 15px; font-size: 17px; font-weight: 800;
+    background: var(--yellow); color: #5a1500; border: none; border-radius: 12px;
+    box-shadow: 0 3px 0 #b8940f; margin-top: 4px;
+  }
+  button.primary:active { transform: translateY(2px); box-shadow: 0 1px 0 #b8940f; }
+  button.primary:disabled { opacity: .5; box-shadow: none; }
+  button.ghost {
+    width: 100%; padding: 13px; font-size: 15px; font-weight: 700;
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 12px;
+  }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  .hint a { color: var(--yellow); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip {
+    font-size: 13px; padding: 7px 12px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+  }
+  .chip:active { background: var(--yellow); color: #5a1500; }
+
+  #stage { position: relative; margin-top: 4px; display: none; }
+  #stage.show { display: block; }
+  .canvas-wrap {
+    position: relative; width: 100%; border-radius: 12px; overflow: hidden;
+    background: #000; border: 1px solid var(--line);
+  }
+  canvas { display: block; width: 100%; height: auto; }
+
+  .status {
+    display: none; align-items: center; gap: 10px;
+    margin-top: 14px; padding: 12px 14px; border-radius: 10px;
+    background: var(--panel-2); border: 1px solid var(--line); font-size: 14px;
+  }
+  .status.show { display: flex; }
+  .spinner {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,.2); border-top-color: var(--yellow);
+    animation: spin .8s linear infinite; flex: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status.err { border-color: var(--red); background: rgba(208,16,18,.12); }
+  .status.ok { border-color: var(--good); background: rgba(52,211,153,.10); }
+
+  .results { margin-top: 14px; display: none; }
+  .results.show { display: block; }
+  .result-head { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+  .result-head .count {
+    background: var(--yellow); color: #5a1500; border-radius: 999px;
+    padding: 2px 10px; font-size: 15px; margin-right: 8px;
+  }
+  ul.matches { list-style: none; margin: 0; padding: 0; }
+  ul.matches li {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; border-radius: 10px; margin-bottom: 8px;
+    background: var(--panel-2); border: 1px solid var(--line);
+  }
+  ul.matches li .num {
+    flex: none; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--yellow); color: #5a1500; font-weight: 800;
+    display: grid; place-items: center; font-size: 14px;
+  }
+  ul.matches li .meta { flex: 1; font-size: 14px; }
+  ul.matches li .conf { font-size: 12px; color: var(--muted); }
+
+  /* Settings sheet */
+  #settings { position: fixed; inset: 0; z-index: 40; display: none; }
+  #settings.show { display: block; }
+  #settings .backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.6); }
+  #settings .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: var(--panel); border-radius: 18px 18px 0 0;
+    padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto;
+    border-top: 1px solid var(--line);
+  }
+  #settings h2 { margin: 0 0 14px; font-size: 18px; }
+  .footer { text-align: center; color: var(--muted); font-size: 12px; padding: 10px 0 30px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">B</div>
+  <h1>Brick Finder</h1>
+  <button class="icon" id="openSettings" title="Settings" aria-label="Settings">&#9881;</button>
+</header>
+
+<main>
+  <div class="card">
+    <label class="field" for="photo">1&nbsp;·&nbsp;Snap or choose a photo of your tray</label>
+    <div class="row">
+      <button class="ghost" id="cameraBtn">&#128247;&nbsp; Take photo</button>
+      <button class="ghost" id="galleryBtn">&#128194;&nbsp; Choose file</button>
+    </div>
+    <input id="photo" type="file" accept="image/*" capture="environment" style="display:none" />
+    <input id="photoGallery" type="file" accept="image/*" style="display:none" />
+
+    <label class="field" for="query" style="margin-top:16px">2&nbsp;·&nbsp;What are you looking for?</label>
+    <input id="query" type="text" placeholder="e.g. 4x4 flat plate, red 2x2 brick, wheel" autocomplete="off" />
+    <div class="chips" id="chips"></div>
+
+    <button class="primary" id="findBtn" style="margin-top:16px" disabled>&#128269;&nbsp; Find bricks</button>
+    <div class="hint" id="setupHint"></div>
+  </div>
+
+  <div class="status" id="status"><div class="spinner" id="spin"></div><div id="statusText"></div></div>
+
+  <div id="stage">
+    <div class="canvas-wrap"><canvas id="canvas"></canvas></div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="result-head" id="resultHead"></div>
+    <ul class="matches" id="matchList"></ul>
+  </div>
+
+  <div class="footer">Runs entirely on your phone · photo &amp; key never leave your device except to call Claude.</div>
+</main>
+
+<!-- Settings sheet -->
+<div id="settings">
+  <div class="backdrop" id="settingsBackdrop"></div>
+  <div class="sheet">
+    <h2>Settings</h2>
+    <label class="field" for="apiKey">Anthropic API key</label>
+    <input id="apiKey" type="password" placeholder="sk-ant-..." autocomplete="off" autocapitalize="off" spellcheck="false" />
+    <div class="hint">Stored only in this browser (localStorage). Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>.</div>
+
+    <label class="field" for="model" style="margin-top:16px">Model</label>
+    <select id="model">
+      <option value="claude-sonnet-5">Sonnet 5 — balanced (recommended)</option>
+      <option value="claude-opus-4-8">Opus 4.8 — most capable</option>
+      <option value="claude-haiku-4-5-20251001">Haiku 4.5 — fastest / cheapest</option>
+    </select>
+
+    <button class="primary" id="saveSettings" style="margin-top:18px">Save</button>
+    <button class="ghost" id="closeSettings" style="margin-top:10px">Close</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var LS_KEY = "brickfinder.apikey";
+  var LS_MODEL = "brickfinder.model";
+  var MAX_EDGE = 1400; // downscale long edge before sending
+
+  var el = function (id) { return document.getElementById(id); };
+  var photoInput = el("photo");
+  var galleryInput = el("photoGallery");
+  var queryInput = el("query");
+  var findBtn = el("findBtn");
+  var canvas = el("canvas");
+  var ctx = canvas.getContext("2d");
+
+  var state = { imgBitmap: null, imgW: 0, imgH: 0, b64: null, mediaType: "image/jpeg" };
+
+  // ---- Settings ----
+  function loadSettings() {
+    el("apiKey").value = localStorage.getItem(LS_KEY) || "";
+    var m = localStorage.getItem(LS_MODEL);
+    if (m) el("model").value = m;
+    refreshSetupHint();
+  }
+  function refreshSetupHint() {
+    var hasKey = !!localStorage.getItem(LS_KEY);
+    el("setupHint").innerHTML = hasKey
+      ? ""
+      : "&#9888;&#65039; Add your Anthropic API key in <b>Settings</b> (&#9881; top-right) before searching.";
+    updateFindEnabled();
+  }
+  el("openSettings").onclick = function () { el("settings").classList.add("show"); };
+  el("closeSettings").onclick = el("settingsBackdrop").onclick = function () { el("settings").classList.remove("show"); };
+  el("saveSettings").onclick = function () {
+    localStorage.setItem(LS_KEY, el("apiKey").value.trim());
+    localStorage.setItem(LS_MODEL, el("model").value);
+    el("settings").classList.remove("show");
+    refreshSetupHint();
+  };
+
+  // ---- Example chips ----
+  var examples = ["4x4 flat plate", "2x2 red brick", "1x2 brick", "wheel", "minifigure head", "clear / transparent piece"];
+  var chipsBox = el("chips");
+  examples.forEach(function (t) {
+    var b = document.createElement("button");
+    b.className = "chip"; b.type = "button"; b.textContent = t;
+    b.onclick = function () { queryInput.value = t; updateFindEnabled(); };
+    chipsBox.appendChild(b);
+  });
+
+  // ---- Photo input ----
+  el("cameraBtn").onclick = function () { photoInput.click(); };
+  el("galleryBtn").onclick = function () { galleryInput.click(); };
+  photoInput.onchange = function (e) { handleFile(e.target.files[0]); };
+  galleryInput.onchange = function (e) { handleFile(e.target.files[0]); };
+
+  function handleFile(file) {
+    if (!file) return;
+    clearResults();
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () { onImageLoaded(img); };
+      img.onerror = function () { showStatus("err", "Couldn't read that image. Try another."); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { showStatus("err", "Couldn't read that file."); };
+    reader.readAsDataURL(file);
+  }
+
+  function onImageLoaded(img) {
+    // Downscale to MAX_EDGE for both display and API payload.
+    var scale = Math.min(1, MAX_EDGE / Math.max(img.width, img.height));
+    var w = Math.round(img.width * scale);
+    var h = Math.round(img.height * scale);
+    var off = document.createElement("canvas");
+    off.width = w; off.height = h;
+    off.getContext("2d").drawImage(img, 0, 0, w, h);
+
+    state.imgW = w; state.imgH = h;
+    state.mediaType = "image/jpeg";
+    var dataUrl = off.toDataURL("image/jpeg", 0.85);
+    state.b64 = dataUrl.split(",")[1];
+
+    // keep a bitmap for redraw
+    var disp = new Image();
+    disp.onload = function () { state.imgBitmap = disp; drawScene([]); };
+    disp.src = dataUrl;
+
+    el("stage").classList.add("show");
+    updateFindEnabled();
+    showStatus("", "Photo ready. Type what you want, then tap Find bricks.");
+  }
+
+  function updateFindEnabled() {
+    var ok = !!state.b64 && queryInput.value.trim().length > 0 && !!localStorage.getItem(LS_KEY);
+    findBtn.disabled = !ok;
+  }
+  queryInput.oninput = updateFindEnabled;
+
+  // ---- Drawing ----
+  function drawScene(boxes) {
+    if (!state.imgBitmap) return;
+    canvas.width = state.imgW;
+    canvas.height = state.imgH;
+    ctx.drawImage(state.imgBitmap, 0, 0, state.imgW, state.imgH);
+
+    var lw = Math.max(3, Math.round(state.imgW / 260));
+    var fontSize = Math.max(16, Math.round(state.imgW / 42));
+    ctx.lineWidth = lw;
+    ctx.font = "800 " + fontSize + "px -apple-system, Arial, sans-serif";
+    ctx.textBaseline = "top";
+
+    boxes.forEach(function (b, i) {
+      var x = b.x1, y = b.y1, w = b.x2 - b.x1, h = b.y2 - b.y1;
+      // translucent fill + bright outline
+      ctx.fillStyle = "rgba(245,197,24,0.16)";
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = "#f5c518";
+      ctx.strokeRect(x, y, w, h);
+
+      // numbered badge
+      var label = String(i + 1);
+      var pad = Math.round(fontSize * 0.35);
+      var tw = ctx.measureText(label).width;
+      var bw = tw + pad * 2, bh = fontSize + pad * 2;
+      var bx = x, by = y - bh;
+      if (by < 0) by = y; // keep on-screen
+      ctx.fillStyle = "#d01012";
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(label, bx + pad, by + pad);
+    });
+  }
+
+  // ---- Status / results ----
+  function showStatus(kind, text, spinning) {
+    var s = el("status");
+    s.className = "status show" + (kind ? " " + kind : "");
+    el("spin").style.display = spinning ? "block" : "none";
+    el("statusText").innerHTML = text;
+  }
+  function hideStatus() { el("status").className = "status"; }
+  function clearResults() {
+    el("results").classList.remove("show");
+    el("matchList").innerHTML = "";
+    el("resultHead").textContent = "";
+  }
+
+  function renderResults(boxes, query) {
+    var res = el("results");
+    var head = el("resultHead");
+    if (!boxes.length) {
+      head.innerHTML = "No matches found for &ldquo;" + escapeHtml(query) + "&rdquo;. Try a clearer photo or a simpler description.";
+      el("matchList").innerHTML = "";
+      res.classList.add("show");
+      return;
+    }
+    head.innerHTML = "<span class='count'>" + boxes.length + "</span> match" + (boxes.length > 1 ? "es" : "") + " for &ldquo;" + escapeHtml(query) + "&rdquo;";
+    var list = el("matchList");
+    list.innerHTML = "";
+    boxes.forEach(function (b, i) {
+      var li = document.createElement("li");
+      var conf = b.confidence != null ? Math.round(b.confidence * 100) + "% sure" : "";
+      li.innerHTML = "<div class='num'>" + (i + 1) + "</div>" +
+        "<div class='meta'>" + escapeHtml(b.label || query) +
+        (conf ? "<div class='conf'>" + conf + "</div>" : "") + "</div>";
+      list.appendChild(li);
+    });
+    res.classList.add("show");
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // ---- Find ----
+  findBtn.onclick = function () { runFind(); };
+
+  function runFind() {
+    var key = localStorage.getItem(LS_KEY);
+    var model = localStorage.getItem(LS_MODEL) || "claude-sonnet-5";
+    var query = queryInput.value.trim();
+    if (!key) { el("settings").classList.add("show"); return; }
+    if (!state.b64 || !query) return;
+
+    findBtn.disabled = true;
+    clearResults();
+    drawScene([]);
+    showStatus("", "Looking for &ldquo;" + escapeHtml(query) + "&rdquo;&hellip;", true);
+
+    callClaude(key, model, query)
+      .then(function (boxes) {
+        drawScene(boxes);
+        hideStatus();
+        renderResults(boxes, query);
+        if (boxes.length) {
+          showStatus("ok", "Found " + boxes.length + " &mdash; numbered on the photo above.");
+        }
+      })
+      .catch(function (err) {
+        console.error(err);
+        showStatus("err", "&#9888;&#65039; " + escapeHtml(err.message || "Something went wrong."));
+      })
+      .then(function () { findBtn.disabled = false; });
+  }
+
+  function buildPrompt(query, w, h) {
+    return [
+      "You are a precise object detector for a photo of a tray of mixed LEGO pieces.",
+      "The image is " + w + " pixels wide and " + h + " pixels tall. The top-left corner is (0,0).",
+      "",
+      "Find every LEGO piece that matches this request: \"" + query + "\".",
+      "Match by shape, stud pattern, and size; if a color is mentioned, match the color too. Be strict — do not include pieces that clearly do not match.",
+      "",
+      "Return ONLY a JSON object, no prose, no markdown fences, in exactly this form:",
+      '{ "matches": [ { "x1": <int>, "y1": <int>, "x2": <int>, "y2": <int>, "label": "<short description>", "confidence": <0..1> } ] }',
+      "",
+      "Rules:",
+      "- x1,y1 is the top-left and x2,y2 the bottom-right of a tight bounding box around each matching piece, in pixels within the " + w + "x" + h + " image.",
+      "- One entry per matching piece. If none match, return { \"matches\": [] }.",
+      "- Keep coordinates inside the image bounds."
+    ].join("\n");
+  }
+
+  function callClaude(key, model, query) {
+    var body = {
+      model: model,
+      max_tokens: 2048,
+      messages: [{
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: state.mediaType, data: state.b64 } },
+          { type: "text", text: buildPrompt(query, state.imgW, state.imgH) }
+        ]
+      }]
+    };
+    return fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": key,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      return r.json().then(function (data) {
+        if (!r.ok) {
+          var msg = (data && data.error && data.error.message) || ("API error " + r.status);
+          throw new Error(msg);
+        }
+        return parseBoxes(data);
+      });
+    });
+  }
+
+  function parseBoxes(data) {
+    var text = "";
+    if (data && data.content) {
+      data.content.forEach(function (c) { if (c.type === "text") text += c.text; });
+    }
+    var json = extractJson(text);
+    if (!json) throw new Error("Couldn't understand the model's answer. Try again.");
+    var matches = Array.isArray(json.matches) ? json.matches : [];
+    var out = [];
+    matches.forEach(function (m) {
+      var x1 = clampNum(m.x1, 0, state.imgW), y1 = clampNum(m.y1, 0, state.imgH);
+      var x2 = clampNum(m.x2, 0, state.imgW), y2 = clampNum(m.y2, 0, state.imgH);
+      if (x2 <= x1 || y2 <= y1) return; // skip degenerate boxes
+      out.push({ x1: x1, y1: y1, x2: x2, y2: y2, label: m.label, confidence: typeof m.confidence === "number" ? m.confidence : null });
+    });
+    return out;
+  }
+
+  function clampNum(v, lo, hi) {
+    v = Number(v); if (!isFinite(v)) v = lo;
+    return Math.max(lo, Math.min(hi, Math.round(v)));
+  }
+
+  function extractJson(text) {
+    if (!text) return null;
+    // strip markdown fences if present
+    var fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+    if (fenced) text = fenced[1];
+    // find first { ... last }
+    var start = text.indexOf("{");
+    var end = text.lastIndexOf("}");
+    if (start === -1 || end === -1 || end < start) return null;
+    try { return JSON.parse(text.slice(start, end + 1)); }
+    catch (e) { return null; }
+  }
+
+  loadSettings();
+})();
+</script>
+</body>
+</html>
