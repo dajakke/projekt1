@@ -133,6 +133,7 @@
     padding: 6px 10px; border-radius: 8px; display: none;
   }
   #stage.tappable .stage-tag { display: block; }
+  .stage-tag { pointer-events: none; }
 
   .status {
     display: none; align-items: center; gap: 10px;
@@ -286,7 +287,7 @@
     <ul class="matches" id="matchList"></ul>
   </div>
 
-  <div class="footer">Runs entirely on your phone · photo &amp; key never leave your device except to call Claude.</div>
+  <div class="footer">Runs entirely on your phone · photo &amp; key never leave your device except to call Claude.<br><span style="opacity:.6">build: tap-fix-2</span></div>
 </main>
 
 <!-- Settings sheet -->
@@ -518,18 +519,38 @@
   }
 
   // ---- Canvas taps (tap mode) ----
-  canvas.addEventListener("click", function (e) {
-    if (state.mode !== "tap" || !state.srcCanvas) return;
+  // Use pointer events (reliable on touch); fall back to click. Track the
+  // press point so a scroll/drag over the image isn't treated as a tap.
+  function handleTap(clientX, clientY) {
+    if (!state.srcCanvas) return;
+    if (state.mode !== "tap") { setMode("tap"); }
     var r = canvas.getBoundingClientRect();
-    var nx = (e.clientX - r.left) / r.width * state.natW;
-    var ny = (e.clientY - r.top) / r.height * state.natH;
-    nx = Math.max(0, Math.min(state.natW, nx));
-    ny = Math.max(0, Math.min(state.natH, ny));
+    if (!r.width || !r.height) return;
+    var nx = Math.max(0, Math.min(state.natW, (clientX - r.left) / r.width * state.natW));
+    var ny = Math.max(0, Math.min(state.natH, (clientY - r.top) / r.height * state.natH));
     state.tapMark = { x: nx, y: ny };
     state._lastBoxes = [];
-    drawScene([]);
+    drawScene([]); // instant feedback: green ring where you tapped
+    if (!localStorage.getItem(LS_KEY)) {
+      showStatus("err", "&#9888;&#65039; Add your Anthropic API key in Settings (&#9881;) first.");
+      el("settings").classList.add("show");
+      return;
+    }
     tapIdentify(nx, ny);
-  });
+  }
+
+  if (window.PointerEvent) {
+    var down = null;
+    canvas.addEventListener("pointerdown", function (e) { down = { x: e.clientX, y: e.clientY }; });
+    canvas.addEventListener("pointerup", function (e) {
+      if (!down) return;
+      var moved = Math.sqrt(Math.pow(e.clientX - down.x, 2) + Math.pow(e.clientY - down.y, 2));
+      down = null;
+      if (moved <= 12) handleTap(e.clientX, e.clientY);
+    });
+  } else {
+    canvas.addEventListener("click", function (e) { handleTap(e.clientX, e.clientY); });
+  }
 
   // ---- Status / results / banner ----
   function showStatus(kind, text, spinning) {
