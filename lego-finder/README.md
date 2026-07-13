@@ -63,6 +63,12 @@ paste its URL into Settings → *Brickognize relay URL*.
 
 ## Limitations & tips
 
-- Locating an *exact* part (e.g. distinguishing a 4x4 plate from a 4x4 tile) from one photo is genuinely hard — expect the occasional miss or false positive, especially in a cluttered, overlapping pile.
-- Spread pieces out, use even lighting, and hold the camera roughly straight above the tray for best results.
-- Simpler descriptions ("red 2x2 brick") tend to work better than very specific part names.
+**The honest truth about piles:** finding *every* copy of a piece in a jumbled, overlapping pile is not reliably solvable — the AI's box coordinates drift and it misses buried pieces, and no tool (this one or commercial ones) does it well on a pile. Results on a pile are **best-effort and partial**.
+
+To get the best the AI can manage on a pile:
+- **Scan detail** (in the card): *Max — 9 tiles* zooms in hardest and finds the most; *Two passes* scans twice and merges to catch more. Both cost more API calls (shown under the control).
+- Use even lighting and hold the camera straight above the pile.
+
+**For genuinely reliable "mark them all":** spread the pieces out so they don't overlap, on a plain background — then even *Standard* detail works far better.
+
+**For a pile, tap-to-identify is the most dependable feature:** tap one visible piece and it tells you what it is (with a Brickognize part number). That works even when find-all can't.

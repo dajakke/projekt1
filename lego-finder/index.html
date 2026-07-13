@@ -256,13 +256,20 @@
       </div>
       <label class="switch"><input type="checkbox" id="enhanceToggle" checked /><span class="track"></span></label>
     </div>
+    <label class="field" for="detailLevel" style="margin-top:16px">Scan detail</label>
+    <select id="detailLevel">
+      <option value="1">Standard — 1 pass (cheapest)</option>
+      <option value="4">High — 4 tiles</option>
+      <option value="9">Max — 9 tiles (best for piles, most $$)</option>
+    </select>
     <div class="toggle-row">
       <div>
-        <div class="lbl">High-detail scan</div>
-        <div class="sub">Scans the tray in 4 overlapping tiles. Finds more small pieces, ~4&times; the cost/time.</div>
+        <div class="lbl">Two passes</div>
+        <div class="sub">Scan twice &amp; merge — catches pieces a single pass misses. Doubles cost.</div>
       </div>
-      <label class="switch"><input type="checkbox" id="detailToggle" /><span class="track"></span></label>
+      <label class="switch"><input type="checkbox" id="passesToggle" /><span class="track"></span></label>
     </div>
+    <div class="hint" id="costHint" style="margin-top:6px"></div>
 
     <div class="hint" id="setupHint"></div>
   </div>
@@ -287,7 +294,7 @@
     <ul class="matches" id="matchList"></ul>
   </div>
 
-  <div class="footer">Runs entirely on your phone · photo &amp; key never leave your device except to call Claude.<br><span style="opacity:.6">build: brickognize-ref-1</span></div>
+  <div class="footer">Runs entirely on your phone · photo &amp; key never leave your device except to call Claude.<br><span style="opacity:.6">build: pile-detail-1</span></div>
 </main>
 
 <!-- Settings sheet -->
@@ -330,6 +337,7 @@
   var LS_MODEL = "brickfinder.model";
   var LS_ENHANCE = "brickfinder.enhance";
   var LS_DETAIL = "brickfinder.detail";
+  var LS_PASSES = "brickfinder.passes";
   var LS_MODE = "brickfinder.mode";
   var LS_BRICKOGNIZE = "brickfinder.brickognize";
   var LS_RELAY = "brickfinder.relay";
@@ -352,11 +360,21 @@
     el("apiKey").value = localStorage.getItem(LS_KEY) || "";
     var m = localStorage.getItem(LS_MODEL); if (m) el("model").value = m;
     if (localStorage.getItem(LS_ENHANCE) === "0") el("enhanceToggle").checked = false;
-    if (localStorage.getItem(LS_DETAIL) === "1") el("detailToggle").checked = true;
+    var dl = localStorage.getItem(LS_DETAIL); if (dl) el("detailLevel").value = dl;
+    if (localStorage.getItem(LS_PASSES) === "1") el("passesToggle").checked = true;
     if (localStorage.getItem(LS_BRICKOGNIZE) === "0") el("brickognizeToggle").checked = false;
     el("relayUrl").value = localStorage.getItem(LS_RELAY) || "";
     var mode = localStorage.getItem(LS_MODE); if (mode) setMode(mode);
     refreshSetupHint();
+    updateCostHint();
+  }
+  function detailDim() { var v = parseInt(el("detailLevel").value, 10) || 1; return v >= 9 ? 3 : (v >= 4 ? 2 : 1); }
+  function passCount() { return el("passesToggle").checked ? 2 : 1; }
+  function updateCostHint() {
+    var dim = detailDim(), calls = dim * dim * passCount();
+    el("costHint").innerHTML = calls === 1
+      ? "1 AI call per search."
+      : calls + " AI calls per search (" + (dim * dim) + " tile" + (dim * dim > 1 ? "s" : "") + " &times; " + passCount() + " pass" + (passCount() > 1 ? "es" : "") + ").";
   }
   function refreshSetupHint() {
     var hasKey = !!localStorage.getItem(LS_KEY);
@@ -375,7 +393,8 @@
     refreshSetupHint();
   };
   el("enhanceToggle").onchange = function () { localStorage.setItem(LS_ENHANCE, this.checked ? "1" : "0"); rebuildDisplay(); };
-  el("detailToggle").onchange = function () { localStorage.setItem(LS_DETAIL, this.checked ? "1" : "0"); };
+  el("detailLevel").onchange = function () { localStorage.setItem(LS_DETAIL, this.value); updateCostHint(); };
+  el("passesToggle").onchange = function () { localStorage.setItem(LS_PASSES, this.checked ? "1" : "0"); updateCostHint(); };
 
   // ---- Mode switch ----
   Array.prototype.forEach.call(el("modes").children, function (btn) {
@@ -742,17 +761,16 @@
     var key = localStorage.getItem(LS_KEY), model = localStorage.getItem(LS_MODEL) || "claude-sonnet-5";
     if (!key) { el("settings").classList.add("show"); return; }
     if (!state.srcCanvas || !query) return;
-    var highDetail = el("detailToggle").checked;
+    var dim = detailDim(), np = passCount(), tiled = dim > 1;
     setBusy(true);
     clearResults();
-    drawScene(state.tapMark ? [] : []);
-    showStatus("", (prefixHtml || "") + (highDetail ? "Scanning in high detail for " : "Looking for ") +
+    drawScene([]);
+    showStatus("", (prefixHtml || "") + (tiled || np > 1 ? "Scanning in detail for " : "Looking for ") +
       "&ldquo;" + escapeHtml(query) + "&rdquo;&hellip;", true);
 
-    var jobs = highDetail ? tileRegions() : [{ sx: 0, sy: 0, sw: state.natW, sh: state.natH }];
+    var jobs = jobsFor(dim, np);
     Promise.all(jobs.map(function (rg) {
       var p = makePayload(rg.sx, rg.sy, rg.sw, rg.sh);
-      var tiled = highDetail;
       return askClaude(key, model, p.b64, findPrompt(query, p.sentW, p.sentH, tiled))
         .then(function (text) {
           var boxes = boxesFromJson(extractJson(text), p.sentW, p.sentH);
@@ -819,15 +837,15 @@
   // Sends the reference crop + tray image(s) together, so naming errors don't
   // leak into the search. Respects the high-detail (tiled) toggle.
   function findByReference(key, model, refB64, name) {
-    var highDetail = el("detailToggle").checked;
+    var dim = detailDim(), np = passCount(), tiled = dim > 1;
     showStatus("", "That's a <b>" + escapeHtml(name) + "</b>. " +
-      (highDetail ? "Finding matches in high detail" : "Finding matches") + "&hellip;", true);
-    var jobs = highDetail ? tileRegions() : [{ sx: 0, sy: 0, sw: state.natW, sh: state.natH }];
+      (tiled || np > 1 ? "Finding matches in detail" : "Finding matches") + "&hellip;", true);
+    var jobs = jobsFor(dim, np);
     Promise.all(jobs.map(function (rg) {
       var p = makePayload(rg.sx, rg.sy, rg.sw, rg.sh);
       var content = [
         imgBlock(refB64), txtBlock("IMAGE 1 above is a single REFERENCE LEGO piece."),
-        imgBlock(p.b64), txtBlock(referencePrompt(p.sentW, p.sentH, highDetail))
+        imgBlock(p.b64), txtBlock(referencePrompt(p.sentW, p.sentH, tiled))
       ];
       return postClaude(key, model, content).then(function (text) {
         var boxes = boxesFromJson(extractJson(text), p.sentW, p.sentH);
@@ -918,14 +936,24 @@
   }
 
   // ---- Tiling & dedupe ----
-  function tileRegions() {
-    var ox = state.natW * OVERLAP, oy = state.natH * OVERLAP, midX = state.natW / 2, midY = state.natH / 2;
-    function cr(x1, y1, x2, y2) {
-      x1 = Math.max(0, x1); y1 = Math.max(0, y1); x2 = Math.min(state.natW, x2); y2 = Math.min(state.natH, y2);
-      return { sx: x1, sy: y1, sw: x2 - x1, sh: y2 - y1 };
+  // dim x dim grid of overlapping tiles (dim=1 -> whole image).
+  function gridRegions(dim) {
+    if (dim <= 1) return [{ sx: 0, sy: 0, sw: state.natW, sh: state.natH }];
+    var out = [];
+    for (var j = 0; j < dim; j++) for (var i = 0; i < dim; i++) {
+      var x1 = Math.max(0, (i / dim - OVERLAP) * state.natW);
+      var y1 = Math.max(0, (j / dim - OVERLAP) * state.natH);
+      var x2 = Math.min(state.natW, ((i + 1) / dim + OVERLAP) * state.natW);
+      var y2 = Math.min(state.natH, ((j + 1) / dim + OVERLAP) * state.natH);
+      out.push({ sx: x1, sy: y1, sw: x2 - x1, sh: y2 - y1 });
     }
-    return [ cr(0, 0, midX + ox, midY + oy), cr(midX - ox, 0, state.natW, midY + oy),
-             cr(0, midY - oy, midX + ox, state.natH), cr(midX - ox, midY - oy, state.natW, state.natH) ];
+    return out;
+  }
+  // Expand a region list across N passes (same tiles repeated) for merge-dedupe.
+  function jobsFor(dim, passes) {
+    var base = gridRegions(dim), out = [];
+    for (var p = 0; p < passes; p++) out = out.concat(base);
+    return out;
   }
   function dedupe(boxes) {
     var kept = [];
@@ -976,9 +1004,10 @@
     return [
       "IMAGE 2 is a photo of a tray of mixed LEGO pieces" + (tiled ? " (one cropped tile of a larger tray)" : "") +
         ", " + w + " pixels wide and " + h + " tall, top-left (0,0).",
+      "The pieces are piled and overlapping. Scan the whole image systematically, corner to corner.",
       "Find every piece in IMAGE 2 that is the SAME TYPE as the reference piece in IMAGE 1:",
       "the same shape, the same size (stud count), and the same colour. Ignore pieces that differ in shape, size, or colour.",
-      "Include partly-overlapped or partly-visible pieces if they clearly match.",
+      "Include pieces that are partly buried or only partly visible if the visible part clearly matches. Do not miss half-hidden ones.",
       "",
       "Return ONLY JSON, no prose, no markdown:",
       '{ "matches": [ { "x1": <int>, "y1": <int>, "x2": <int>, "y2": <int>, "confidence": <0..1> } ] }',
