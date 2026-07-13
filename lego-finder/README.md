@@ -10,8 +10,17 @@ It's a single self-contained `index.html` — no server, no build step, no insta
 2. Tap the ⚙️ (top-right) → paste your **Anthropic API key** → **Save**.
    (Get a key at https://console.anthropic.com/settings/keys — the key is stored only in your phone's browser.)
 3. Tap **Take photo** and snap the tray (good, even lighting works best).
-4. Type what you're after — e.g. `4x4 flat plate`, `red 2x2 brick`, `wheel` — or tap an example chip.
-5. Tap **Find bricks**. Matches get numbered boxes drawn on the photo, with a list underneath.
+4. Pick how to search (three modes — the first two need **no LEGO vocabulary**):
+
+   - **👆 Tap a piece** *(default)* — just tap the piece you want on the photo. The app
+     names it for you and marks every other piece of the same type. Great when you have
+     no idea what a piece is called.
+   - **📋 What's here?** — lists every distinct piece type in the tray with a plain-English
+     name and a count. Tap any type in the list to highlight those pieces on the photo.
+   - **✏️ Describe** — type what you want (`4x4 flat plate`, `red 2x2 brick`, `wheel`) for
+     when you already know the term. Tap an example chip to fill it in.
+
+Matches get numbered boxes on the photo with a list underneath.
 
 ## Hosting it on your phone
 

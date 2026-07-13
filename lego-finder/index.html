@@ -82,6 +82,24 @@
     background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
   }
   .chip:active { background: var(--yellow); color: #5a1500; }
+
+  /* Mode segmented control */
+  .modes { display: flex; gap: 6px; background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 12px; padding: 5px; margin-bottom: 14px; }
+  .modes button {
+    flex: 1; padding: 11px 6px; font-size: 13.5px; font-weight: 700;
+    background: transparent; color: var(--muted); border: none; border-radius: 8px; line-height: 1.2;
+  }
+  .modes button.active { background: var(--yellow); color: #5a1500; }
+
+  .mode-pane { display: none; }
+  .mode-pane.show { display: block; }
+  .tap-hint {
+    padding: 14px; border-radius: 10px; border: 1px dashed var(--line);
+    background: var(--panel-2); font-size: 14px; line-height: 1.5;
+  }
+  .tap-hint b { color: var(--yellow); }
+
   .toggle-row {
     display: flex; align-items: center; justify-content: space-between;
     gap: 12px; margin-top: 14px;
@@ -103,11 +121,18 @@
 
   #stage { position: relative; margin-top: 4px; display: none; }
   #stage.show { display: block; }
+  #stage.tappable canvas { cursor: crosshair; }
   .canvas-wrap {
     position: relative; width: 100%; border-radius: 12px; overflow: hidden;
     background: #000; border: 1px solid var(--line);
   }
   canvas { display: block; width: 100%; height: auto; }
+  .stage-tag {
+    position: absolute; left: 10px; top: 10px; z-index: 5;
+    background: rgba(0,0,0,.6); color: #fff; font-size: 12px; font-weight: 700;
+    padding: 6px 10px; border-radius: 8px; display: none;
+  }
+  #stage.tappable .stage-tag { display: block; }
 
   .status {
     display: none; align-items: center; gap: 10px;
@@ -124,6 +149,19 @@
   .status.err { border-color: var(--red); background: rgba(208,16,18,.12); }
   .status.ok { border-color: var(--good); background: rgba(52,211,153,.10); }
 
+  .banner {
+    display: none; margin-top: 14px; padding: 14px; border-radius: 12px;
+    background: rgba(245,197,24,.10); border: 1px solid var(--yellow);
+  }
+  .banner.show { display: block; }
+  .banner .name { font-size: 17px; font-weight: 800; }
+  .banner .desc { font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+  .banner .use { margin-top: 10px; }
+  .banner .use button {
+    font-size: 13px; padding: 8px 12px; border-radius: 8px; font-weight: 700;
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
+  }
+
   .results { margin-top: 14px; display: none; }
   .results.show { display: block; }
   .result-head { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
@@ -137,12 +175,15 @@
     padding: 10px 12px; border-radius: 10px; margin-bottom: 8px;
     background: var(--panel-2); border: 1px solid var(--line);
   }
+  ul.matches li.group { cursor: pointer; }
+  ul.matches li.group.active { border-color: var(--yellow); background: rgba(245,197,24,.10); }
   ul.matches li .num {
-    flex: none; width: 28px; height: 28px; border-radius: 50%;
+    flex: none; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px;
     background: var(--yellow); color: #5a1500; font-weight: 800;
     display: grid; place-items: center; font-size: 14px;
   }
   ul.matches li .meta { flex: 1; font-size: 14px; }
+  ul.matches li .meta .d { font-size: 12px; color: var(--muted); margin-top: 2px; }
   ul.matches li .conf { font-size: 12px; color: var(--muted); }
 
   /* Settings sheet */
@@ -176,9 +217,36 @@
     <input id="photo" type="file" accept="image/*" capture="environment" style="display:none" />
     <input id="photoGallery" type="file" accept="image/*" style="display:none" />
 
-    <label class="field" for="query" style="margin-top:16px">2&nbsp;·&nbsp;What are you looking for?</label>
-    <input id="query" type="text" placeholder="e.g. 4x4 flat plate, red 2x2 brick, wheel" autocomplete="off" />
-    <div class="chips" id="chips"></div>
+    <label class="field" style="margin-top:16px">2&nbsp;·&nbsp;How do you want to find it?</label>
+    <div class="modes" id="modes">
+      <button data-mode="tap" class="active">&#128072; Tap a piece</button>
+      <button data-mode="catalog">&#128203; What's here?</button>
+      <button data-mode="describe">&#9998; Describe</button>
+    </div>
+
+    <!-- TAP MODE -->
+    <div class="mode-pane show" data-pane="tap">
+      <div class="tap-hint">
+        Don't know what it's called? <b>Just tap the piece</b> on your photo below.
+        Brick Finder will name it for you and mark every other one like it.
+      </div>
+    </div>
+
+    <!-- CATALOG MODE -->
+    <div class="mode-pane" data-pane="catalog">
+      <div class="tap-hint">
+        Not sure what you've even got? <b>List everything</b> in the tray — each piece
+        type gets a plain-English name and a count. Tap a type to highlight those pieces.
+      </div>
+      <button class="primary" id="catalogBtn" style="margin-top:14px" disabled>&#128203;&nbsp; List everything in the tray</button>
+    </div>
+
+    <!-- DESCRIBE MODE -->
+    <div class="mode-pane" data-pane="describe">
+      <input id="query" type="text" placeholder="e.g. 4x4 flat plate, red 2x2 brick, wheel" autocomplete="off" />
+      <div class="chips" id="chips"></div>
+      <button class="primary" id="findBtn" style="margin-top:14px" disabled>&#128269;&nbsp; Find bricks</button>
+    </div>
 
     <div class="toggle-row">
       <div>
@@ -195,14 +263,22 @@
       <label class="switch"><input type="checkbox" id="detailToggle" /><span class="track"></span></label>
     </div>
 
-    <button class="primary" id="findBtn" style="margin-top:16px" disabled>&#128269;&nbsp; Find bricks</button>
     <div class="hint" id="setupHint"></div>
   </div>
 
   <div class="status" id="status"><div class="spinner" id="spin"></div><div id="statusText"></div></div>
 
+  <div class="banner" id="banner">
+    <div class="name" id="bannerName"></div>
+    <div class="desc" id="bannerDesc"></div>
+    <div class="use"><button id="reuseQuery">Search this in Describe mode &rarr;</button></div>
+  </div>
+
   <div id="stage">
-    <div class="canvas-wrap"><canvas id="canvas"></canvas></div>
+    <div class="canvas-wrap">
+      <div class="stage-tag">Tap a piece to identify &amp; find</div>
+      <canvas id="canvas"></canvas>
+    </div>
   </div>
 
   <div class="results" id="results">
@@ -242,38 +318,34 @@
   var LS_MODEL = "brickfinder.model";
   var LS_ENHANCE = "brickfinder.enhance";
   var LS_DETAIL = "brickfinder.detail";
+  var LS_MODE = "brickfinder.mode";
 
-  var NAT_MAX = 3000;   // working ("natural") resolution cap for the source photo
-  var SEND_MAX = 1568;  // max long edge of any single image sent to the API
-  var DISP_MAX = 1400;  // on-screen canvas size
-  var OVERLAP = 0.12;   // tile overlap fraction in high-detail mode
-  var IOU_DEDUP = 0.5;  // boxes overlapping more than this are treated as the same piece
+  var NAT_MAX = 3000, SEND_MAX = 1568, DISP_MAX = 1400, OVERLAP = 0.12, IOU_DEDUP = 0.5;
 
   var el = function (id) { return document.getElementById(id); };
   var queryInput = el("query");
-  var findBtn = el("findBtn");
   var canvas = el("canvas");
   var ctx = canvas.getContext("2d");
 
-  // srcCanvas holds the photo at natural resolution (<= NAT_MAX). All box
-  // coordinates are computed in this space, then scaled for display.
-  var state = { srcCanvas: null, natW: 0, natH: 0, dispCanvas: null };
+  var state = {
+    srcCanvas: null, natW: 0, natH: 0, dispCanvas: null,
+    mode: "tap", tapMark: null, catalog: null, activeGroup: -1
+  };
 
   // ---- Settings ----
   function loadSettings() {
     el("apiKey").value = localStorage.getItem(LS_KEY) || "";
-    var m = localStorage.getItem(LS_MODEL);
-    if (m) el("model").value = m;
+    var m = localStorage.getItem(LS_MODEL); if (m) el("model").value = m;
     if (localStorage.getItem(LS_ENHANCE) === "0") el("enhanceToggle").checked = false;
     if (localStorage.getItem(LS_DETAIL) === "1") el("detailToggle").checked = true;
+    var mode = localStorage.getItem(LS_MODE); if (mode) setMode(mode);
     refreshSetupHint();
   }
   function refreshSetupHint() {
     var hasKey = !!localStorage.getItem(LS_KEY);
-    el("setupHint").innerHTML = hasKey
-      ? ""
+    el("setupHint").innerHTML = hasKey ? ""
       : "&#9888;&#65039; Add your Anthropic API key in <b>Settings</b> (&#9881; top-right) before searching.";
-    updateFindEnabled();
+    updateEnabled();
   }
   el("openSettings").onclick = function () { el("settings").classList.add("show"); };
   el("closeSettings").onclick = el("settingsBackdrop").onclick = function () { el("settings").classList.remove("show"); };
@@ -283,13 +355,25 @@
     el("settings").classList.remove("show");
     refreshSetupHint();
   };
-  el("enhanceToggle").onchange = function () {
-    localStorage.setItem(LS_ENHANCE, this.checked ? "1" : "0");
-    rebuildDisplay();
-  };
-  el("detailToggle").onchange = function () {
-    localStorage.setItem(LS_DETAIL, this.checked ? "1" : "0");
-  };
+  el("enhanceToggle").onchange = function () { localStorage.setItem(LS_ENHANCE, this.checked ? "1" : "0"); rebuildDisplay(); };
+  el("detailToggle").onchange = function () { localStorage.setItem(LS_DETAIL, this.checked ? "1" : "0"); };
+
+  // ---- Mode switch ----
+  Array.prototype.forEach.call(el("modes").children, function (btn) {
+    btn.onclick = function () { setMode(btn.getAttribute("data-mode")); };
+  });
+  function setMode(mode) {
+    state.mode = mode;
+    localStorage.setItem(LS_MODE, mode);
+    Array.prototype.forEach.call(el("modes").children, function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-mode") === mode);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".mode-pane"), function (p) {
+      p.classList.toggle("show", p.getAttribute("data-pane") === mode);
+    });
+    el("stage").classList.toggle("tappable", mode === "tap" && !!state.srcCanvas);
+    updateEnabled();
+  }
 
   // ---- Example chips ----
   var examples = ["4x4 flat plate", "2x2 red brick", "1x2 brick", "wheel", "minifigure head", "clear / transparent piece"];
@@ -297,7 +381,7 @@
   examples.forEach(function (t) {
     var b = document.createElement("button");
     b.className = "chip"; b.type = "button"; b.textContent = t;
-    b.onclick = function () { queryInput.value = t; updateFindEnabled(); };
+    b.onclick = function () { queryInput.value = t; updateEnabled(); };
     chipsBox.appendChild(b);
   });
 
@@ -309,7 +393,7 @@
 
   function handleFile(file) {
     if (!file) return;
-    clearResults();
+    clearResults(); hideBanner();
     var reader = new FileReader();
     reader.onload = function () {
       var img = new Image();
@@ -329,14 +413,17 @@
     c.width = w; c.height = h;
     c.getContext("2d").drawImage(img, 0, 0, w, h);
     state.srcCanvas = c; state.natW = w; state.natH = h;
+    state.tapMark = null; state.catalog = null; state.activeGroup = -1;
 
     el("stage").classList.add("show");
+    el("stage").classList.toggle("tappable", state.mode === "tap");
     rebuildDisplay();
-    updateFindEnabled();
-    showStatus("", "Photo ready. Type what you want, then tap Find bricks.");
+    updateEnabled();
+    showStatus("", state.mode === "tap"
+      ? "Photo ready. Tap the piece you want to find."
+      : "Photo ready. Choose how to search above.");
   }
 
-  // Build the on-screen canvas (optionally enhanced), then redraw with no boxes.
   function rebuildDisplay() {
     if (!state.srcCanvas) return;
     var s = Math.min(1, DISP_MAX / Math.max(state.natW, state.natH));
@@ -347,80 +434,64 @@
     d.getContext("2d").drawImage(state.srcCanvas, 0, 0, w, h);
     if (el("enhanceToggle").checked) enhanceCanvas(d);
     state.dispCanvas = d;
-    drawScene([]);
+    drawScene(currentBoxes());
   }
 
-  function updateFindEnabled() {
-    var ok = !!state.srcCanvas && queryInput.value.trim().length > 0 && !!localStorage.getItem(LS_KEY);
-    findBtn.disabled = !ok;
+  function currentBoxes() {
+    if (state.mode === "catalog" && state.catalog && state.activeGroup >= 0)
+      return state.catalog[state.activeGroup].boxes;
+    return state._lastBoxes || [];
   }
-  queryInput.oninput = updateFindEnabled;
 
-  // ---- Image enhancement (auto-levels on luminance + mild sharpen) ----
+  function updateEnabled() {
+    var hasImg = !!state.srcCanvas, hasKey = !!localStorage.getItem(LS_KEY);
+    el("findBtn").disabled = !(hasImg && hasKey && queryInput.value.trim().length > 0);
+    el("catalogBtn").disabled = !(hasImg && hasKey);
+  }
+  queryInput.oninput = updateEnabled;
+
+  // ---- Image enhancement ----
   function enhanceCanvas(cv) {
-    var c = cv.getContext("2d");
-    var w = cv.width, h = cv.height;
+    var c = cv.getContext("2d"), w = cv.width, h = cv.height;
     var img = c.getImageData(0, 0, w, h);
     autoLevels(img.data);
     var sharp = sharpen(img.data, w, h, 0.6);
     img.data.set(sharp);
     c.putImageData(img, 0, 0);
   }
-
-  // Stretch contrast using global luminance percentiles; same mapping on all
-  // channels so hues (which matter for LEGO colours) are preserved.
   function autoLevels(data) {
-    var hist = new Uint32Array(256), i, l;
-    var total = data.length / 4;
+    var hist = new Uint32Array(256), i, l, total = data.length / 4;
     for (i = 0; i < data.length; i += 4) {
-      l = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) | 0;
-      hist[l]++;
+      l = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) | 0; hist[l]++;
     }
-    var clip = Math.max(1, Math.floor(total * 0.005));
-    var lo = 0, hi = 255, acc = 0;
+    var clip = Math.max(1, Math.floor(total * 0.005)), lo = 0, hi = 255, acc = 0;
     for (i = 0; i < 256; i++) { acc += hist[i]; if (acc > clip) { lo = i; break; } }
     acc = 0;
     for (i = 255; i >= 0; i--) { acc += hist[i]; if (acc > clip) { hi = i; break; } }
-    if (hi - lo < 16) return; // already full-range; leave it alone
-    var scale = 255 / (hi - lo);
-    var lut = new Uint8ClampedArray(256);
+    if (hi - lo < 16) return;
+    var scale = 255 / (hi - lo), lut = new Uint8ClampedArray(256);
     for (i = 0; i < 256; i++) lut[i] = (i - lo) * scale;
-    for (i = 0; i < data.length; i += 4) {
-      data[i] = lut[data[i]];
-      data[i + 1] = lut[data[i + 1]];
-      data[i + 2] = lut[data[i + 2]];
-    }
+    for (i = 0; i < data.length; i += 4) { data[i] = lut[data[i]]; data[i + 1] = lut[data[i + 1]]; data[i + 2] = lut[data[i + 2]]; }
   }
-
-  // 3x3 unsharp; kernel sums to 1 so brightness is preserved.
   function sharpen(src, w, h, amount) {
-    var out = new Uint8ClampedArray(src.length);
-    var c0 = 1 + 4 * amount, cn = -amount;
+    var out = new Uint8ClampedArray(src.length), c0 = 1 + 4 * amount, cn = -amount;
     var x, y, ch, o, up, dn, lf, rt;
-    for (y = 0; y < h; y++) {
-      for (x = 0; x < w; x++) {
-        o = (y * w + x) * 4;
-        up = y > 0 ? o - w * 4 : o;
-        dn = y < h - 1 ? o + w * 4 : o;
-        lf = x > 0 ? o - 4 : o;
-        rt = x < w - 1 ? o + 4 : o;
-        for (ch = 0; ch < 3; ch++) {
-          out[o + ch] = c0 * src[o + ch] + cn * (src[up + ch] + src[dn + ch] + src[lf + ch] + src[rt + ch]);
-        }
-        out[o + 3] = src[o + 3];
-      }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      o = (y * w + x) * 4;
+      up = y > 0 ? o - w * 4 : o; dn = y < h - 1 ? o + w * 4 : o;
+      lf = x > 0 ? o - 4 : o; rt = x < w - 1 ? o + 4 : o;
+      for (ch = 0; ch < 3; ch++) out[o + ch] = c0 * src[o + ch] + cn * (src[up + ch] + src[dn + ch] + src[lf + ch] + src[rt + ch]);
+      out[o + 3] = src[o + 3];
     }
     return out;
   }
 
-  // ---- Drawing (boxes are in natural coords; scale to display canvas) ----
+  // ---- Drawing ----
   function drawScene(boxes) {
     var d = state.dispCanvas;
     if (!d) return;
-    canvas.width = d.width;
-    canvas.height = d.height;
+    canvas.width = d.width; canvas.height = d.height;
     ctx.drawImage(d, 0, 0);
-
     var sx = d.width / state.natW, sy = d.height / state.natH;
     var lw = Math.max(3, Math.round(d.width / 260));
     var fontSize = Math.max(16, Math.round(d.width / 42));
@@ -428,27 +499,39 @@
     ctx.font = "800 " + fontSize + "px -apple-system, Arial, sans-serif";
     ctx.textBaseline = "top";
 
-    boxes.forEach(function (b, i) {
+    (boxes || []).forEach(function (b, i) {
       var x = b.x1 * sx, y = b.y1 * sy, w = (b.x2 - b.x1) * sx, h = (b.y2 - b.y1) * sy;
-      ctx.fillStyle = "rgba(245,197,24,0.16)";
-      ctx.fillRect(x, y, w, h);
-      ctx.strokeStyle = "#f5c518";
-      ctx.strokeRect(x, y, w, h);
-
-      var label = String(i + 1);
-      var pad = Math.round(fontSize * 0.35);
-      var tw = ctx.measureText(label).width;
-      var bw = tw + pad * 2, bh = fontSize + pad * 2;
-      var bx = x, by = y - bh;
-      if (by < 0) by = y;
-      ctx.fillStyle = "#d01012";
-      ctx.fillRect(bx, by, bw, bh);
-      ctx.fillStyle = "#fff";
-      ctx.fillText(label, bx + pad, by + pad);
+      ctx.fillStyle = "rgba(245,197,24,0.16)"; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = "#f5c518"; ctx.strokeRect(x, y, w, h);
+      var label = String(i + 1), pad = Math.round(fontSize * 0.35);
+      var tw = ctx.measureText(label).width, bw = tw + pad * 2, bh = fontSize + pad * 2;
+      var bx = x, by = y - bh; if (by < 0) by = y;
+      ctx.fillStyle = "#d01012"; ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = "#fff"; ctx.fillText(label, bx + pad, by + pad);
     });
+
+    if (state.tapMark) {
+      var mx = state.tapMark.x * sx, my = state.tapMark.y * sy, r = Math.max(10, d.width / 45);
+      ctx.strokeStyle = "#34d399"; ctx.lineWidth = Math.max(3, d.width / 300);
+      ctx.beginPath(); ctx.arc(mx, my, r, 0, Math.PI * 2); ctx.stroke();
+    }
   }
 
-  // ---- Status / results ----
+  // ---- Canvas taps (tap mode) ----
+  canvas.addEventListener("click", function (e) {
+    if (state.mode !== "tap" || !state.srcCanvas) return;
+    var r = canvas.getBoundingClientRect();
+    var nx = (e.clientX - r.left) / r.width * state.natW;
+    var ny = (e.clientY - r.top) / r.height * state.natH;
+    nx = Math.max(0, Math.min(state.natW, nx));
+    ny = Math.max(0, Math.min(state.natH, ny));
+    state.tapMark = { x: nx, y: ny };
+    state._lastBoxes = [];
+    drawScene([]);
+    tapIdentify(nx, ny);
+  });
+
+  // ---- Status / results / banner ----
   function showStatus(kind, text, spinning) {
     var s = el("status");
     s.className = "status show" + (kind ? " " + kind : "");
@@ -458,28 +541,31 @@
   function hideStatus() { el("status").className = "status"; }
   function clearResults() {
     el("results").classList.remove("show");
-    el("matchList").innerHTML = "";
-    el("resultHead").textContent = "";
+    el("matchList").innerHTML = ""; el("resultHead").textContent = "";
+    state._lastBoxes = [];
   }
+  function showBanner(name, desc) {
+    el("bannerName").textContent = name;
+    el("bannerDesc").textContent = desc || "";
+    el("banner").classList.add("show");
+  }
+  function hideBanner() { el("banner").classList.remove("show"); }
+  el("reuseQuery").onclick = function () {
+    setMode("describe");
+    queryInput.value = el("bannerName").textContent;
+    updateEnabled();
+    queryInput.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
-  function renderResults(boxes, query) {
+  function renderMatches(boxes, headHtml) {
     var res = el("results");
-    var head = el("resultHead");
-    if (!boxes.length) {
-      head.innerHTML = "No matches found for &ldquo;" + escapeHtml(query) + "&rdquo;. Try High-detail scan, a clearer photo, or a simpler description.";
-      el("matchList").innerHTML = "";
-      res.classList.add("show");
-      return;
-    }
-    head.innerHTML = "<span class='count'>" + boxes.length + "</span> match" + (boxes.length > 1 ? "es" : "") + " for &ldquo;" + escapeHtml(query) + "&rdquo;";
-    var list = el("matchList");
-    list.innerHTML = "";
+    el("resultHead").innerHTML = headHtml;
+    var list = el("matchList"); list.innerHTML = "";
     boxes.forEach(function (b, i) {
       var li = document.createElement("li");
       var conf = b.confidence != null ? Math.round(b.confidence * 100) + "% sure" : "";
-      li.innerHTML = "<div class='num'>" + (i + 1) + "</div>" +
-        "<div class='meta'>" + escapeHtml(b.label || query) +
-        (conf ? "<div class='conf'>" + conf + "</div>" : "") + "</div>";
+      li.innerHTML = "<div class='num'>" + (i + 1) + "</div><div class='meta'>" +
+        escapeHtml(b.label || "match") + (conf ? "<div class='conf'>" + conf + "</div>" : "") + "</div>";
       list.appendChild(li);
     });
     res.classList.add("show");
@@ -491,197 +577,266 @@
     });
   }
 
-  // ---- Build a JPEG payload for a region of the source (in natural coords) ----
-  // Returns { b64, scale } where scale = sentPixels / naturalPixels for remap.
+  // ---- Payload builder ----
   function makePayload(sx, sy, sw, sh) {
     var s = Math.min(1, SEND_MAX / Math.max(sw, sh));
-    var w = Math.max(1, Math.round(sw * s));
-    var h = Math.max(1, Math.round(sh * s));
-    var c = document.createElement("canvas");
-    c.width = w; c.height = h;
+    var w = Math.max(1, Math.round(sw * s)), h = Math.max(1, Math.round(sh * s));
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
     c.getContext("2d").drawImage(state.srcCanvas, sx, sy, sw, sh, 0, 0, w, h);
     if (el("enhanceToggle").checked) enhanceCanvas(c);
     return { b64: c.toDataURL("image/jpeg", 0.9).split(",")[1], scale: w / sw, sentW: w, sentH: h };
   }
 
-  // ---- Find ----
-  findBtn.onclick = function () { runFind(); };
-
-  function runFind() {
-    var key = localStorage.getItem(LS_KEY);
-    var model = localStorage.getItem(LS_MODEL) || "claude-sonnet-5";
-    var query = queryInput.value.trim();
-    var highDetail = el("detailToggle").checked;
-    if (!key) { el("settings").classList.add("show"); return; }
-    if (!state.srcCanvas || !query) return;
-
-    findBtn.disabled = true;
-    clearResults();
-    drawScene([]);
-    showStatus("", (highDetail ? "Scanning in high detail (4 passes) for " : "Looking for ") + "&ldquo;" + escapeHtml(query) + "&rdquo;&hellip;", true);
-
-    var jobs = highDetail ? tileRegions() : [{ sx: 0, sy: 0, sw: state.natW, sh: state.natH }];
-
-    Promise.all(jobs.map(function (r) {
-      var p = makePayload(r.sx, r.sy, r.sw, r.sh);
-      return callClaude(key, model, query, p)
-        .then(function (boxes) {
-          // remap from sent-image pixels back to natural coords
-          return boxes.map(function (b) {
-            return {
-              x1: r.sx + b.x1 / p.scale, y1: r.sy + b.y1 / p.scale,
-              x2: r.sx + b.x2 / p.scale, y2: r.sy + b.y2 / p.scale,
-              label: b.label, confidence: b.confidence
-            };
-          });
-        });
-    })).then(function (results) {
-      var all = [];
-      results.forEach(function (arr) { all = all.concat(arr); });
-      var merged = dedupe(all);
-      drawScene(merged);
-      hideStatus();
-      renderResults(merged, query);
-      if (merged.length) showStatus("ok", "Found " + merged.length + " &mdash; numbered on the photo above.");
-    }).catch(function (err) {
-      console.error(err);
-      showStatus("err", "&#9888;&#65039; " + escapeHtml(err.message || "Something went wrong."));
-    }).then(function () { findBtn.disabled = false; });
-  }
-
-  // 2x2 overlapping tiles over the natural image.
-  function tileRegions() {
-    var ox = state.natW * OVERLAP, oy = state.natH * OVERLAP;
-    var midX = state.natW / 2, midY = state.natH / 2;
-    function clampRect(x1, y1, x2, y2) {
-      x1 = Math.max(0, x1); y1 = Math.max(0, y1);
-      x2 = Math.min(state.natW, x2); y2 = Math.min(state.natH, y2);
-      return { sx: x1, sy: y1, sw: x2 - x1, sh: y2 - y1 };
-    }
-    return [
-      clampRect(0, 0, midX + ox, midY + oy),
-      clampRect(midX - ox, 0, state.natW, midY + oy),
-      clampRect(0, midY - oy, midX + ox, state.natH),
-      clampRect(midX - ox, midY - oy, state.natW, state.natH)
-    ];
-  }
-
-  // Merge boxes that refer to the same physical piece (high IoU); keep the
-  // most confident. Prevents double-counting across overlapping tiles.
-  function dedupe(boxes) {
-    var kept = [];
-    boxes.sort(function (a, b) { return (b.confidence || 0) - (a.confidence || 0); });
-    boxes.forEach(function (b) {
-      for (var i = 0; i < kept.length; i++) {
-        if (iou(b, kept[i]) > IOU_DEDUP) return;
-      }
-      kept.push(b);
-    });
-    // round for display
-    return kept.map(function (b) {
-      return {
-        x1: Math.round(b.x1), y1: Math.round(b.y1),
-        x2: Math.round(b.x2), y2: Math.round(b.y2),
-        label: b.label, confidence: b.confidence
-      };
-    });
-  }
-
-  function iou(a, b) {
-    var x1 = Math.max(a.x1, b.x1), y1 = Math.max(a.y1, b.y1);
-    var x2 = Math.min(a.x2, b.x2), y2 = Math.min(a.y2, b.y2);
-    var iw = x2 - x1, ih = y2 - y1;
-    if (iw <= 0 || ih <= 0) return 0;
-    var inter = iw * ih;
-    var ua = (a.x2 - a.x1) * (a.y2 - a.y1) + (b.x2 - b.x1) * (b.y2 - b.y1) - inter;
-    return ua > 0 ? inter / ua : 0;
-  }
-
-  function buildPrompt(query, w, h, tiled) {
-    return [
-      "You are a precise object detector for a photo of a tray of mixed LEGO pieces.",
-      tiled ? "This image is ONE CROPPED TILE of a larger tray photo." : "",
-      "The image is " + w + " pixels wide and " + h + " pixels tall. The top-left corner is (0,0).",
-      "",
-      "Find every LEGO piece that matches this request: \"" + query + "\".",
-      "Match by shape, stud pattern, and size; if a colour is mentioned, match the colour too.",
-      "Be thorough: include pieces that are partially overlapped or only partly visible, as long as enough is visible to identify them. Be strict about the type — do not include pieces that clearly do not match.",
-      "",
-      "Return ONLY a JSON object, no prose, no markdown fences, in exactly this form:",
-      '{ "matches": [ { "x1": <int>, "y1": <int>, "x2": <int>, "y2": <int>, "label": "<short description>", "confidence": <0..1> } ] }',
-      "",
-      "Rules:",
-      "- x1,y1 is the top-left and x2,y2 the bottom-right of a TIGHT bounding box around each matching piece, in pixels within this " + w + "x" + h + " image.",
-      "- One entry per matching piece. If none match, return { \"matches\": [] }.",
-      "- Keep coordinates inside the image bounds."
-    ].filter(Boolean).join("\n");
-  }
-
-  function callClaude(key, model, query, payload) {
-    var tiled = payload.sentW !== undefined && (payload.sentW < state.natW || payload.sentH < state.natH) && el("detailToggle").checked;
+  // ---- Low-level API call: returns raw text ----
+  function askClaude(key, model, b64, promptText, maxTokens) {
     var body = {
-      model: model,
-      max_tokens: 3000,
-      messages: [{
-        role: "user",
-        content: [
-          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: payload.b64 } },
-          { type: "text", text: buildPrompt(query, payload.sentW, payload.sentH, tiled) }
-        ]
-      }]
+      model: model, max_tokens: maxTokens || 3000,
+      messages: [{ role: "user", content: [
+        { type: "image", source: { type: "base64", media_type: "image/jpeg", data: b64 } },
+        { type: "text", text: promptText }
+      ] }]
     };
     return fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
-        "content-type": "application/json",
-        "x-api-key": key,
-        "anthropic-version": "2023-06-01",
-        "anthropic-dangerous-direct-browser-access": "true"
+        "content-type": "application/json", "x-api-key": key,
+        "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true"
       },
       body: JSON.stringify(body)
     }).then(function (r) {
       return r.json().then(function (data) {
-        if (!r.ok) {
-          var msg = (data && data.error && data.error.message) || ("API error " + r.status);
-          throw new Error(msg);
-        }
-        return parseBoxes(data, payload.sentW, payload.sentH);
+        if (!r.ok) throw new Error((data && data.error && data.error.message) || ("API error " + r.status));
+        var text = "";
+        if (data && data.content) data.content.forEach(function (c) { if (c.type === "text") text += c.text; });
+        return text;
       });
     });
-  }
-
-  function parseBoxes(data, w, h) {
-    var text = "";
-    if (data && data.content) {
-      data.content.forEach(function (c) { if (c.type === "text") text += c.text; });
-    }
-    var json = extractJson(text);
-    if (!json) throw new Error("Couldn't understand the model's answer. Try again.");
-    var matches = Array.isArray(json.matches) ? json.matches : [];
-    var out = [];
-    matches.forEach(function (m) {
-      var x1 = clampNum(m.x1, 0, w), y1 = clampNum(m.y1, 0, h);
-      var x2 = clampNum(m.x2, 0, w), y2 = clampNum(m.y2, 0, h);
-      if (x2 <= x1 || y2 <= y1) return;
-      out.push({ x1: x1, y1: y1, x2: x2, y2: y2, label: m.label, confidence: typeof m.confidence === "number" ? m.confidence : null });
-    });
-    return out;
-  }
-
-  function clampNum(v, lo, hi) {
-    v = Number(v); if (!isFinite(v)) v = lo;
-    return Math.max(lo, Math.min(hi, Math.round(v)));
   }
 
   function extractJson(text) {
     if (!text) return null;
     var fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
     if (fenced) text = fenced[1];
-    var start = text.indexOf("{");
-    var end = text.lastIndexOf("}");
+    var start = text.indexOf("{"), end = text.lastIndexOf("}");
     if (start === -1 || end === -1 || end < start) return null;
-    try { return JSON.parse(text.slice(start, end + 1)); }
-    catch (e) { return null; }
+    try { return JSON.parse(text.slice(start, end + 1)); } catch (e) { return null; }
+  }
+  function clampNum(v, lo, hi) { v = Number(v); if (!isFinite(v)) v = lo; return Math.max(lo, Math.min(hi, Math.round(v))); }
+
+  function boxesFromJson(json, w, h) {
+    var matches = json && Array.isArray(json.matches) ? json.matches : [];
+    var out = [];
+    matches.forEach(function (m) {
+      var x1 = clampNum(m.x1, 0, w), y1 = clampNum(m.y1, 0, h),
+          x2 = clampNum(m.x2, 0, w), y2 = clampNum(m.y2, 0, h);
+      if (x2 <= x1 || y2 <= y1) return;
+      out.push({ x1: x1, y1: y1, x2: x2, y2: y2, label: m.label, confidence: typeof m.confidence === "number" ? m.confidence : null });
+    });
+    return out;
+  }
+
+  // ---- DESCRIBE / find-all-matching-a-query ----
+  el("findBtn").onclick = function () { findByQuery(queryInput.value.trim(), null); };
+
+  function findByQuery(query, prefixHtml) {
+    var key = localStorage.getItem(LS_KEY), model = localStorage.getItem(LS_MODEL) || "claude-sonnet-5";
+    if (!key) { el("settings").classList.add("show"); return; }
+    if (!state.srcCanvas || !query) return;
+    var highDetail = el("detailToggle").checked;
+    setBusy(true);
+    clearResults();
+    drawScene(state.tapMark ? [] : []);
+    showStatus("", (prefixHtml || "") + (highDetail ? "Scanning in high detail for " : "Looking for ") +
+      "&ldquo;" + escapeHtml(query) + "&rdquo;&hellip;", true);
+
+    var jobs = highDetail ? tileRegions() : [{ sx: 0, sy: 0, sw: state.natW, sh: state.natH }];
+    Promise.all(jobs.map(function (rg) {
+      var p = makePayload(rg.sx, rg.sy, rg.sw, rg.sh);
+      var tiled = highDetail;
+      return askClaude(key, model, p.b64, findPrompt(query, p.sentW, p.sentH, tiled))
+        .then(function (text) {
+          var boxes = boxesFromJson(extractJson(text), p.sentW, p.sentH);
+          return boxes.map(function (b) {
+            return { x1: rg.sx + b.x1 / p.scale, y1: rg.sy + b.y1 / p.scale,
+                     x2: rg.sx + b.x2 / p.scale, y2: rg.sy + b.y2 / p.scale,
+                     label: b.label, confidence: b.confidence };
+          });
+        });
+    })).then(function (results) {
+      var all = []; results.forEach(function (a) { all = all.concat(a); });
+      var merged = dedupe(all);
+      state._lastBoxes = merged; state.mode === "catalog" && (state.activeGroup = -1);
+      drawScene(merged);
+      hideStatus();
+      if (!merged.length) {
+        renderMatches([], "No matches for &ldquo;" + escapeHtml(query) + "&rdquo;. Try High-detail scan or a clearer photo.");
+      } else {
+        renderMatches(merged, "<span class='count'>" + merged.length + "</span>match" + (merged.length > 1 ? "es" : "") +
+          " for &ldquo;" + escapeHtml(query) + "&rdquo;");
+        showStatus("ok", "Found " + merged.length + " &mdash; numbered on the photo above.");
+      }
+    }).catch(function (err) {
+      console.error(err); showStatus("err", "&#9888;&#65039; " + escapeHtml(err.message || "Something went wrong."));
+    }).then(function () { setBusy(false); });
+  }
+
+  // ---- TAP / identify then find ----
+  function tapIdentify(nx, ny) {
+    var key = localStorage.getItem(LS_KEY), model = localStorage.getItem(LS_MODEL) || "claude-sonnet-5";
+    if (!key) { el("settings").classList.add("show"); return; }
+    setBusy(true); clearResults(); hideBanner();
+    showStatus("", "Identifying that piece&hellip;", true);
+    var p = makePayload(0, 0, state.natW, state.natH);
+    var px = Math.round(nx * p.scale), py = Math.round(ny * p.scale);
+    askClaude(key, model, p.b64, identifyPrompt(px, py, p.sentW, p.sentH), 700)
+      .then(function (text) {
+        var j = extractJson(text) || {};
+        var name = (j.name || "").toString().trim() || "this piece";
+        var desc = (j.description || "").toString().trim();
+        var query = (j.query || j.name || "").toString().trim();
+        showBanner(name, desc);
+        hideStatus();
+        if (!query) { setBusy(false); return; }
+        // now find all like it (respects high-detail toggle)
+        findByQuery(query, "That's a <b>" + escapeHtml(name) + "</b>. ");
+      })
+      .catch(function (err) {
+        console.error(err); showStatus("err", "&#9888;&#65039; " + escapeHtml(err.message || "Couldn't identify that."));
+        setBusy(false);
+      });
+  }
+
+  // ---- CATALOG / list everything ----
+  el("catalogBtn").onclick = function () { runCatalog(); };
+  function runCatalog() {
+    var key = localStorage.getItem(LS_KEY), model = localStorage.getItem(LS_MODEL) || "claude-sonnet-5";
+    if (!key) { el("settings").classList.add("show"); return; }
+    if (!state.srcCanvas) return;
+    setBusy(true); clearResults(); hideBanner();
+    showStatus("", "Cataloguing everything in the tray&hellip;", true);
+    var p = makePayload(0, 0, state.natW, state.natH);
+    askClaude(key, model, p.b64, catalogPrompt(p.sentW, p.sentH), 4000)
+      .then(function (text) {
+        var j = extractJson(text) || {};
+        var types = Array.isArray(j.types) ? j.types : [];
+        var groups = [];
+        types.forEach(function (t) {
+          var boxes = boxesFromJson({ matches: t.boxes || [] }, p.sentW, p.sentH).map(function (b) {
+            return { x1: b.x1 / p.scale, y1: b.y1 / p.scale, x2: b.x2 / p.scale, y2: b.y2 / p.scale };
+          });
+          if (!boxes.length && !t.name) return;
+          groups.push({ name: (t.name || "piece").toString(), desc: (t.description || "").toString(),
+                        count: t.count != null ? t.count : boxes.length, boxes: boxes });
+        });
+        state.catalog = groups; state.activeGroup = -1;
+        hideStatus();
+        renderCatalog(groups);
+        drawScene([]);
+      })
+      .catch(function (err) {
+        console.error(err); showStatus("err", "&#9888;&#65039; " + escapeHtml(err.message || "Couldn't catalogue that."));
+      })
+      .then(function () { setBusy(false); });
+  }
+
+  function renderCatalog(groups) {
+    el("resultHead").innerHTML = groups.length
+      ? "<span class='count'>" + groups.length + "</span>piece type" + (groups.length > 1 ? "s" : "") + " found — tap one to highlight"
+      : "Couldn't make out distinct pieces. Try a clearer, closer photo.";
+    var list = el("matchList"); list.innerHTML = "";
+    groups.forEach(function (g, i) {
+      var li = document.createElement("li");
+      li.className = "group";
+      li.innerHTML = "<div class='num'>" + (g.count || g.boxes.length) + "</div><div class='meta'>" +
+        escapeHtml(g.name) + (g.desc ? "<div class='d'>" + escapeHtml(g.desc) + "</div>" : "") + "</div>";
+      li.onclick = function () { selectGroup(i, li); };
+      list.appendChild(li);
+    });
+    el("results").classList.add("show");
+    if (groups.length) { selectGroup(0, list.children[0]); }
+  }
+  function selectGroup(i, li) {
+    state.activeGroup = i;
+    Array.prototype.forEach.call(el("matchList").children, function (c) { c.classList.remove("active"); });
+    if (li) li.classList.add("active");
+    state.tapMark = null;
+    drawScene(state.catalog[i].boxes);
+  }
+
+  function setBusy(b) {
+    el("findBtn").disabled = b || el("findBtn").disabled;
+    el("catalogBtn").disabled = b || el("catalogBtn").disabled;
+    if (!b) updateEnabled();
+  }
+
+  // ---- Tiling & dedupe ----
+  function tileRegions() {
+    var ox = state.natW * OVERLAP, oy = state.natH * OVERLAP, midX = state.natW / 2, midY = state.natH / 2;
+    function cr(x1, y1, x2, y2) {
+      x1 = Math.max(0, x1); y1 = Math.max(0, y1); x2 = Math.min(state.natW, x2); y2 = Math.min(state.natH, y2);
+      return { sx: x1, sy: y1, sw: x2 - x1, sh: y2 - y1 };
+    }
+    return [ cr(0, 0, midX + ox, midY + oy), cr(midX - ox, 0, state.natW, midY + oy),
+             cr(0, midY - oy, midX + ox, state.natH), cr(midX - ox, midY - oy, state.natW, state.natH) ];
+  }
+  function dedupe(boxes) {
+    var kept = [];
+    boxes.sort(function (a, b) { return (b.confidence || 0) - (a.confidence || 0); });
+    boxes.forEach(function (b) {
+      for (var i = 0; i < kept.length; i++) if (iou(b, kept[i]) > IOU_DEDUP) return;
+      kept.push(b);
+    });
+    return kept.map(function (b) {
+      return { x1: Math.round(b.x1), y1: Math.round(b.y1), x2: Math.round(b.x2), y2: Math.round(b.y2),
+               label: b.label, confidence: b.confidence };
+    });
+  }
+  function iou(a, b) {
+    var x1 = Math.max(a.x1, b.x1), y1 = Math.max(a.y1, b.y1), x2 = Math.min(a.x2, b.x2), y2 = Math.min(a.y2, b.y2);
+    var iw = x2 - x1, ih = y2 - y1; if (iw <= 0 || ih <= 0) return 0;
+    var inter = iw * ih, ua = (a.x2 - a.x1) * (a.y2 - a.y1) + (b.x2 - b.x1) * (b.y2 - b.y1) - inter;
+    return ua > 0 ? inter / ua : 0;
+  }
+
+  // ---- Prompts ----
+  function findPrompt(query, w, h, tiled) {
+    return [
+      "You are a precise object detector for a photo of a tray of mixed LEGO pieces.",
+      tiled ? "This image is ONE CROPPED TILE of a larger tray photo." : "",
+      "The image is " + w + " pixels wide and " + h + " pixels tall. Top-left is (0,0).",
+      "",
+      "Find every LEGO piece that matches this request: \"" + query + "\".",
+      "Match by shape, stud pattern, and size; if a colour is mentioned, match the colour too.",
+      "Include pieces that are partly overlapped or partly visible if identifiable. Be strict about type — exclude pieces that clearly do not match.",
+      "",
+      "Return ONLY JSON, no prose, no markdown:",
+      '{ "matches": [ { "x1": <int>, "y1": <int>, "x2": <int>, "y2": <int>, "label": "<short desc>", "confidence": <0..1> } ] }',
+      "Coordinates are a TIGHT box per piece, in pixels within this " + w + "x" + h + " image. If none match, return { \"matches\": [] }."
+    ].filter(Boolean).join("\n");
+  }
+  function identifyPrompt(px, py, w, h) {
+    return [
+      "This is a photo of a tray of mixed LEGO pieces, " + w + "x" + h + " pixels, top-left (0,0).",
+      "The user tapped at pixel (" + px + ", " + py + "). Identify the single LEGO piece at (or nearest) that point.",
+      "",
+      "Return ONLY JSON, no prose, no markdown:",
+      '{ "name": "<short common name a beginner would use, incl. size + type, e.g. \\"2x4 brick\\", \\"1x2 plate\\", \\"wheel\\">",',
+      '  "description": "<one short sentence describing it: colour, studs, shape>",',
+      '  "query": "<a concise search phrase to find all pieces of this same type, incl. colour if distinctive>" }'
+    ].join("\n");
+  }
+  function catalogPrompt(w, h) {
+    return [
+      "This is a photo of a tray of mixed LEGO pieces, " + w + "x" + h + " pixels, top-left (0,0).",
+      "Identify the DISTINCT TYPES of LEGO piece visible and group identical pieces together.",
+      "Give each type a short beginner-friendly name (size + type, e.g. \"2x4 brick\", \"1x1 round plate\", \"wheel\").",
+      "For each type, give a tight bounding box for every visible piece of that type.",
+      "",
+      "Return ONLY JSON, no prose, no markdown:",
+      '{ "types": [ { "name": "<name>", "description": "<short>", "count": <int>,',
+      '   "boxes": [ { "x1": <int>, "y1": <int>, "x2": <int>, "y2": <int> } ] } ] }',
+      "Coordinates are in pixels within this " + w + "x" + h + " image. Merge duplicates; list the most common/clear types first."
+    ].join("\n");
   }
 
   loadSettings();
